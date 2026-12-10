@@ -14,7 +14,7 @@ allowed_origins = [
     origin.strip()
     for origin in os.getenv(
         "CORS_ORIGINS",
-        "https://familytask.bothost.tech",
+        "https://dev-canvas.github.io",
     ).split(",")
     if origin.strip()
 ]
