@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #29352e;
+  background: #f7f7f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+.page-shell { width: min(100% - 40px, 920px); margin: 0 auto; }
+.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8e9e1; }
+.brand { display: flex; align-items: center; gap: 10px; color: #34483b; text-decoration: none; font-family: Manrope, sans-serif; font-weight: 800; font-size: 19px; letter-spacing: -0.7px; }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; color: #54745f; background: #e6eee5; border-radius: 12px; }
+.private-label { display: flex; align-items: center; gap: 7px; color: #879087; font-size: 12px; }
+.welcome { padding: 76px 0 42px; max-width: 620px; }
+.eyebrow { color: #7d917f; font-size: 10px; font-weight: 700; letter-spacing: 2px; }
+h1 { margin: 19px 0 15px; font: 800 clamp(42px, 7vw, 68px)/1.08 Manrope, sans-serif; letter-spacing: -3.5px; color: #2d3b32; }
+h1 em { color: #78917b; font-style: normal; }
+.welcome p { max-width: 440px; margin: 0; color: #818a80; font-size: 15px; line-height: 1.7; }
+.preview-card { background: #fff; border: 1px solid #eceee7; border-radius: 22px; box-shadow: 0 14px 40px #34483b0a; padding: 25px; }
+.card-heading { display: flex; align-items: center; gap: 13px; }
+.heading-icon { width: 42px; height: 42px; display: grid; place-items: center; color: #5e7b64; background: #edf3eb; border-radius: 14px; }
+.card-heading h2 { margin: 0 0 3px; font: 700 15px Manrope, sans-serif; }
+.card-heading span { color: #9aa198; font-size: 12px; }
+.count-pill { margin-left: auto; padding: 5px 10px; border-radius: 20px; background: #f1f3ed; color: #738071 !important; }
+.empty-state { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 25px 10px 12px; }
+.check-art { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 18px; color: #66836a; background: #edf3eb; }
+.empty-state h3 { margin: 17px 0 6px; font: 700 16px Manrope, sans-serif; }
+.empty-state p { margin: 0; color: #929a91; font-size: 13px; }
+footer { padding: 32px 0 25px; text-align: center; color: #a0a79e; font-size: 12px; }
+footer span { color: #c58f91; margin-left: 4px; }
+@media (max-width: 560px) {
+  .page-shell { width: min(100% - 28px, 920px); }
+  .topbar { height: 68px; }
+  .welcome { padding: 58px 0 32px; }
+  h1 { letter-spacing: -2px; }
+  .preview-card { padding: 19px; border-radius: 18px; }
+  .private-label { font-size: 11px; }
+}
