@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Heart, LockKeyhole, LogOut, LoaderCircle } from 'lucide-react'
 
-const API_URL = 'https://familytask.bothost.tech'
+const API_URL = 'https://family.bothost.tech'
 const TOKEN_KEY = 'family_tasks_access_token'
 
 type User = {
