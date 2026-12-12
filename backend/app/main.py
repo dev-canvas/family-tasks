@@ -159,7 +159,7 @@ def tasks(status:Optional[str]=None,assignee_id:Optional[int]=None,q:Optional[st
     if assignee_id: sql+=" AND assignee_id=?"; args.append(assignee_id)
     if q: sql+=" AND (title LIKE ? OR description LIKE ?)"; args += [f"%{q}%",f"%{q}%"]
     sql+=" ORDER BY CASE status WHEN 'new' THEN 1 WHEN 'in_progress' THEN 2 ELSE 3 END,due_date IS NULL,due_date,created_at DESC"
-    with connect() as c: return [get_task(c,x) for x in c.execute(sql,args).fetchall()]
+    with connect() as c: return [get_task(c,x["id"]) for x in c.execute(sql,args).fetchall()]
 
 @app.post("/api/tasks")
 def create_task(data:TaskIn,u=Depends(auth)):
