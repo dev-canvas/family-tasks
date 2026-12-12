@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
-  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Image as ImageIcon,
+  Camera, Clock3, CheckCircle2, Circle, Send, UserRound,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
