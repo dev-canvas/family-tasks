@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
-  Camera, Clock3, CheckCircle2, Circle, Send, Paperclip, UserRound,
+  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Image as ImageIcon,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
@@ -139,6 +139,10 @@ export default function App() {
   const [detailError, setDetailError] = useState('')
   const [changingStatus, setChangingStatus] = useState(false)
 
+  // Адреса временно загруженных изображений.
+  const [photoUrls, setPhotoUrls] = useState<Record<number, string>>({})
+  const [lightboxPhoto, setLightboxPhoto] = useState<Photo | null>(null)
+
   const getToken = () => localStorage.getItem(TOKEN_KEY)
 
   const request = useCallback(async (
@@ -252,6 +256,70 @@ export default function App() {
     }
   }, [user, loadTasks, loadUsers])
 
+  // Загружаем фотографии с токеном авторизации.
+  // В браузере сохраняются только временные адреса Blob.
+  useEffect(() => {
+    const photos = selectedTask?.photos || []
+    let cancelled = false
+    const createdUrls: string[] = []
+
+    setPhotoUrls({})
+
+    if (!photos.length) {
+      return
+    }
+
+    async function loadPhotos() {
+      const token = localStorage.getItem(TOKEN_KEY)
+      if (!token) return
+
+      const results = await Promise.all(
+        photos.map(async (photo) => {
+          try {
+            const response = await fetch(
+              `${API_URL}/api/photos/${photo.id}`,
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              }
+            )
+
+            if (!response.ok) return null
+
+            const blob = await response.blob()
+            const url = URL.createObjectURL(blob)
+            createdUrls.push(url)
+
+            return [photo.id, url] as const
+          } catch {
+            return null
+          }
+        })
+      )
+
+      if (cancelled) {
+        createdUrls.forEach((url) => URL.revokeObjectURL(url))
+        return
+      }
+
+      const urls: Record<number, string> = {}
+
+      results.forEach((item) => {
+        if (item) urls[item[0]] = item[1]
+      })
+
+      setPhotoUrls(urls)
+    }
+
+    void loadPhotos()
+
+    return () => {
+      cancelled = true
+      createdUrls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [selectedTask?.id, selectedTask?.photos])
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -299,6 +367,7 @@ export default function App() {
     setError('')
     setTasksError('')
     setSelectedTask(null)
+    setLightboxPhoto(null)
   }
 
   function openCreate() {
@@ -402,13 +471,13 @@ export default function App() {
     }
   }
 
-  // Загружаем задание, историю и комментарии одновременно.
   async function openDetails(id: number) {
     setDetailLoading(true)
     setDetailError('')
     setSelectedTask(null)
     setHistory([])
     setCommentText('')
+    setLightboxPhoto(null)
 
     try {
       const [task, events, comments] = await Promise.all([
@@ -474,8 +543,6 @@ export default function App() {
       })
 
       setCommentText('')
-
-      // После отправки повторно загружаем карточку и список комментариев.
       await openDetails(selectedTask.id)
       await loadTasks()
     } catch (err) {
@@ -500,14 +567,16 @@ export default function App() {
   const closeDetails = () => {
     setSelectedTask(null)
     setDetailError('')
+    setLightboxPhoto(null)
   }
 
-  const photoGroups = (selectedTask?.photos || []).reduce<
-    Record<string, Photo[]>
-  >((groups, photo) => {
-    (groups[photo.kind] ||= []).push(photo)
-    return groups
-  }, {})
+  const taskPhotos = (selectedTask?.photos || []).filter(
+    (photo) => photo.kind !== 'completion'
+  )
+
+  const completionPhotos = (selectedTask?.photos || []).filter(
+    (photo) => photo.kind === 'completion'
+  )
 
   if (loading) {
     return (
@@ -722,18 +791,62 @@ export default function App() {
                     <h2><Camera size={17} /> Фотографии</h2>
 
                     {selectedTask.photos?.length ? (
-                      <div className="photo-file-list">
-                        {selectedTask.photos.map((photo) => (
-                          <div className="photo-file" key={photo.id}>
-                            <Paperclip size={15} />
-                            <span>{photo.original_name}</span>
-                            <small>
-                              {photo.kind === 'completion'
-                                ? 'Отчёт о выполнении'
-                                : 'К заданию'}
-                            </small>
+                      <div className="photo-groups">
+                        {taskPhotos.length > 0 && (
+                          <div className="photo-group">
+                            <h3>К заданию</h3>
+                            <div className="photo-gallery">
+                              {taskPhotos.map((photo) => (
+                                <button
+                                  className="photo-thumbnail"
+                                  key={photo.id}
+                                  type="button"
+                                  onClick={() => setLightboxPhoto(photo)}
+                                  aria-label={`Открыть фотографию ${photo.original_name}`}
+                                >
+                                  {photoUrls[photo.id] ? (
+                                    <img
+                                      src={photoUrls[photo.id]}
+                                      alt={photo.original_name}
+                                    />
+                                  ) : (
+                                    <span className="photo-loading">
+                                      <LoaderCircle className="spinner" size={20} />
+                                    </span>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
                           </div>
-                        ))}
+                        )}
+
+                        {completionPhotos.length > 0 && (
+                          <div className="photo-group">
+                            <h3>Фотоотчёт о выполнении</h3>
+                            <div className="photo-gallery">
+                              {completionPhotos.map((photo) => (
+                                <button
+                                  className="photo-thumbnail"
+                                  key={photo.id}
+                                  type="button"
+                                  onClick={() => setLightboxPhoto(photo)}
+                                  aria-label={`Открыть фотографию ${photo.original_name}`}
+                                >
+                                  {photoUrls[photo.id] ? (
+                                    <img
+                                      src={photoUrls[photo.id]}
+                                      alt={photo.original_name}
+                                    />
+                                  ) : (
+                                    <span className="photo-loading">
+                                      <LoaderCircle className="spinner" size={20} />
+                                    </span>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <p className="muted-text">Фотографий пока нет.</p>
@@ -999,6 +1112,40 @@ export default function App() {
             )}
           </section>
         </>
+      )}
+
+      {lightboxPhoto && (
+        <div
+          className="lightbox-backdrop"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setLightboxPhoto(null)
+          }}
+        >
+          <button
+            className="lightbox-close"
+            type="button"
+            onClick={() => setLightboxPhoto(null)}
+            aria-label="Закрыть фотографию"
+          >
+            <X size={22} />
+          </button>
+
+          <div className="lightbox-content">
+            {photoUrls[lightboxPhoto.id] ? (
+              <img
+                src={photoUrls[lightboxPhoto.id]}
+                alt={lightboxPhoto.original_name}
+              />
+            ) : (
+              <div className="lightbox-loading">
+                <LoaderCircle className="spinner" size={28} />
+                <span>Загружаем фотографию…</span>
+              </div>
+            )}
+            <p>{lightboxPhoto.original_name}</p>
+          </div>
+        </div>
       )}
 
       {editorOpen && (
