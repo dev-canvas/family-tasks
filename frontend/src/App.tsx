@@ -1,3 +1,4 @@
+
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
@@ -8,31 +9,104 @@ import {
 const API_URL = 'https://family.bothost.tech'
 const TOKEN_KEY = 'family_tasks_access_token'
 
-type User = { id: number; username: string; display_name: string }
-type Photo = { id: number; original_name: string; kind: string; created_at: string }
-type Comment = { id: number; body: string; created_at: string; author?: User; user?: User; author_name?: string }
-type HistoryItem = { id: number; action?: string; event_type?: string; description?: string; details?: string; created_at: string; user?: User; actor?: User }
+type User = {
+  id: number
+  username: string
+  display_name: string
+}
+
+type Photo = {
+  id: number
+  original_name: string
+  kind: string
+  created_at: string
+}
+
+type Comment = {
+  id: number
+  body: string
+  created_at: string
+  user_id: number
+  display_name: string
+}
+
+type HistoryItem = {
+  id: number
+  action?: string
+  event_type?: string
+  description?: string
+  details?: string
+  created_at: string
+  user?: User
+  actor?: User
+}
+
 type Task = {
-  id: number; title: string; description: string; url: string; due_date: string | null
-  status: 'new' | 'in_progress' | 'completed' | string; assignee_id: number | null
-  created_by: number; created_at: string; updated_at: string; completed_at: string | null
-  assignee: User | null; creator: User | null; photos: Photo[]; comments_count: number
+  id: number
+  title: string
+  description: string
+  url: string
+  due_date: string | null
+  status: 'new' | 'in_progress' | 'completed' | string
+  assignee_id: number | null
+  created_by: number
+  created_at: string
+  updated_at: string
+  completed_at: string | null
+  assignee: User | null
+  creator: User | null
+  photos: Photo[]
+  comments_count: number
   comments?: Comment[]
 }
-type Filter = 'all' | 'new' | 'in_progress' | 'completed'
-type TaskForm = { title: string; description: string; url: string; due_date: string; assignee_id: string }
 
-const statusLabels: Record<string, string> = { new: 'Новое', in_progress: 'В процессе', completed: 'Выполнено' }
-const emptyForm: TaskForm = { title: '', description: '', url: '', due_date: '', assignee_id: '' }
+type Filter = 'all' | 'new' | 'in_progress' | 'completed'
+
+type TaskForm = {
+  title: string
+  description: string
+  url: string
+  due_date: string
+  assignee_id: string
+}
+
+const statusLabels: Record<string, string> = {
+  new: 'Новое',
+  in_progress: 'В процессе',
+  completed: 'Выполнено',
+}
+
+const emptyForm: TaskForm = {
+  title: '',
+  description: '',
+  url: '',
+  due_date: '',
+  assignee_id: '',
+}
 
 function formatDate(value?: string | null) {
   if (!value) return ''
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value)
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+
+  const date = new Date(
+    value.length === 10 ? `${value}T00:00:00` : value
+  )
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date)
 }
+
 function getErrorMessage(data: any, fallback: string) {
   if (typeof data?.detail === 'string') return data.detail
-  if (Array.isArray(data?.detail)) return data.detail.map((x: any) => x.msg).join(', ')
+
+  if (Array.isArray(data?.detail)) {
+    return data.detail.map((x: any) => x.msg).join(', ')
+  }
+
   return fallback
 }
 
@@ -43,17 +117,20 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+
   const [tasks, setTasks] = useState<Task[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [tasksLoading, setTasksLoading] = useState(false)
   const [tasksError, setTasksError] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [form, setForm] = useState<TaskForm>(emptyForm)
   const [taskFiles, setTaskFiles] = useState<File[]>([])
   const [completionFiles, setCompletionFiles] = useState<File[]>([])
   const [savingTask, setSavingTask] = useState(false)
+
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [history, setHistory] = useState<HistoryItem[]>([])
@@ -63,172 +140,1018 @@ export default function App() {
   const [changingStatus, setChangingStatus] = useState(false)
 
   const getToken = () => localStorage.getItem(TOKEN_KEY)
-  const request = useCallback(async (path: string, options: RequestInit = {}) => {
+
+  const request = useCallback(async (
+    path: string,
+    options: RequestInit = {}
+  ) => {
     const token = localStorage.getItem(TOKEN_KEY)
     const headers = new Headers(options.headers || {})
-    if (token) headers.set('Authorization', `Bearer ${token}`)
-    if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-    const response = await fetch(`${API_URL}${path}`, { ...options, headers })
+
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`)
+    }
+
+    if (
+      options.body &&
+      !(options.body instanceof FormData) &&
+      !headers.has('Content-Type')
+    ) {
+      headers.set('Content-Type', 'application/json')
+    }
+
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    })
+
     if (response.status === 401) {
       localStorage.removeItem(TOKEN_KEY)
       setUser(null)
       throw new Error('Сессия завершилась. Войдите снова.')
     }
+
     if (!response.ok) {
       const data = await response.json().catch(() => null)
-      throw new Error(getErrorMessage(data, `Ошибка сервера (${response.status}).`))
+
+      throw new Error(
+        getErrorMessage(data, `Ошибка сервера (${response.status}).`)
+      )
     }
+
     if (response.status === 204) return null
+
     return response.json()
   }, [])
 
   const loadTasks = useCallback(async () => {
     if (!getToken()) return
-    setTasksLoading(true); setTasksError('')
+
+    setTasksLoading(true)
+    setTasksError('')
+
     try {
       const data = await request('/api/tasks')
-      if (!Array.isArray(data)) throw new Error('Сервер вернул неожиданный формат списка заданий.')
+
+      if (!Array.isArray(data)) {
+        throw new Error('Сервер вернул неожиданный формат списка заданий.')
+      }
+
       setTasks(data)
-    } catch (err) { setTasksError(err instanceof Error ? err.message : 'Не удалось загрузить задания.') }
-    finally { setTasksLoading(false) }
+    } catch (err) {
+      setTasksError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось загрузить задания.'
+      )
+    } finally {
+      setTasksLoading(false)
+    }
   }, [request])
 
   const loadUsers = useCallback(async () => {
-    try { const data = await request('/api/users'); if (Array.isArray(data)) setUsers(data) }
-    catch (err) { setTasksError(err instanceof Error ? err.message : 'Не удалось загрузить участников.') }
+    try {
+      const data = await request('/api/users')
+
+      if (Array.isArray(data)) {
+        setUsers(data)
+      }
+    } catch (err) {
+      setTasksError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось загрузить участников.'
+      )
+    }
   }, [request])
 
   useEffect(() => {
     const token = getToken()
-    if (!token) { setLoading(false); return }
-    fetch(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(async (response) => { if (!response.ok) throw new Error('Сессия завершилась.'); return response.json() })
+
+    if (!token) {
+      setLoading(false)
+      return
+    }
+
+    fetch(`${API_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Сессия завершилась.')
+        return response.json()
+      })
       .then((currentUser: User) => setUser(currentUser))
       .catch(() => localStorage.removeItem(TOKEN_KEY))
       .finally(() => setLoading(false))
   }, [])
-  useEffect(() => { if (user) { void loadTasks(); void loadUsers() } }, [user, loadTasks, loadUsers])
+
+  useEffect(() => {
+    if (user) {
+      void loadTasks()
+      void loadUsers()
+    }
+  }, [user, loadTasks, loadUsers])
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(''); setSubmitting(true)
-    try {
-      const response = await fetch(`${API_URL}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: username.trim(), password }) })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(getErrorMessage(data, 'Не удалось войти. Проверьте логин и пароль.'))
-      localStorage.setItem(TOKEN_KEY, data.access_token); setUser(data.user); setPassword('')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Ошибка соединения с сервером.') }
-    finally { setSubmitting(false) }
-  }
-  function handleLogout() {
-    localStorage.removeItem(TOKEN_KEY); setUser(null); setTasks([]); setUsers([]); setUsername(''); setPassword(''); setError(''); setTasksError(''); setSelectedTask(null)
-  }
+    event.preventDefault()
+    setError('')
+    setSubmitting(true)
 
-  function openCreate() { setEditingTask(null); setForm({ ...emptyForm, assignee_id: user ? String(user.id) : '' }); setTaskFiles([]); setCompletionFiles([]); setEditorOpen(true) }
-  function openEdit(task: Task) {
-    setEditingTask(task); setForm({ title: task.title || '', description: task.description || '', url: task.url || '', due_date: task.due_date || '', assignee_id: task.assignee_id ? String(task.assignee_id) : '' }); setTaskFiles([]); setCompletionFiles([]); setEditorOpen(true)
-  }
-  async function uploadFiles(taskId: number, files: File[], kind: 'task' | 'completion') {
-    for (const file of files) {
-      const body = new FormData(); body.append('photo', file)
-      await request(`/api/tasks/${taskId}/photos?kind=${kind}`, { method: 'POST', body })
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+        }),
+      })
+
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(data, 'Не удалось войти. Проверьте логин и пароль.')
+        )
+      }
+
+      localStorage.setItem(TOKEN_KEY, data.access_token)
+      setUser(data.user)
+      setPassword('')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Ошибка соединения с сервером.'
+      )
+    } finally {
+      setSubmitting(false)
     }
   }
-  async function saveTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSavingTask(true); setTasksError('')
-    try {
-      const payload = { title: form.title.trim(), description: form.description.trim(), url: form.url.trim(), due_date: form.due_date || null, assignee_id: form.assignee_id ? Number(form.assignee_id) : null }
-      let saved: Task
-      if (editingTask) saved = await request(`/api/tasks/${editingTask.id}`, { method: 'PATCH', body: JSON.stringify(payload) })
-      else saved = await request('/api/tasks', { method: 'POST', body: JSON.stringify(payload) })
-      if (taskFiles.length) await uploadFiles(saved.id, taskFiles, 'task')
-      if (completionFiles.length) await uploadFiles(saved.id, completionFiles, 'completion')
-      setEditorOpen(false); setTaskFiles([]); setCompletionFiles([]); await loadTasks()
-      if (selectedTask?.id === saved.id) await openDetails(saved.id)
-    } catch (err) { setTasksError(err instanceof Error ? err.message : 'Не удалось сохранить задание.') }
-    finally { setSavingTask(false) }
+
+  function handleLogout() {
+    localStorage.removeItem(TOKEN_KEY)
+    setUser(null)
+    setTasks([])
+    setUsers([])
+    setUsername('')
+    setPassword('')
+    setError('')
+    setTasksError('')
+    setSelectedTask(null)
   }
 
-  async function openDetails(id: number) {
-    setDetailLoading(true); setDetailError(''); setSelectedTask(null); setHistory([]); setCommentText('')
-    try {
-      const [task, events] = await Promise.all([request(`/api/tasks/${id}`), request(`/api/tasks/${id}/history`).catch(() => [])])
-      setSelectedTask(task); setHistory(Array.isArray(events) ? events : [])
-    } catch (err) { setDetailError(err instanceof Error ? err.message : 'Не удалось открыть задание.') }
-    finally { setDetailLoading(false) }
+  function openCreate() {
+    setEditingTask(null)
+    setForm({
+      ...emptyForm,
+      assignee_id: user ? String(user.id) : '',
+    })
+    setTaskFiles([])
+    setCompletionFiles([])
+    setEditorOpen(true)
   }
+
+  function openEdit(task: Task) {
+    setEditingTask(task)
+
+    setForm({
+      title: task.title || '',
+      description: task.description || '',
+      url: task.url || '',
+      due_date: task.due_date || '',
+      assignee_id: task.assignee_id ? String(task.assignee_id) : '',
+    })
+
+    setTaskFiles([])
+    setCompletionFiles([])
+    setEditorOpen(true)
+  }
+
+  async function uploadFiles(
+    taskId: number,
+    files: File[],
+    kind: 'task' | 'completion'
+  ) {
+    for (const file of files) {
+      const body = new FormData()
+      body.append('photo', file)
+
+      await request(
+        `/api/tasks/${taskId}/photos?kind=${kind}`,
+        { method: 'POST', body }
+      )
+    }
+  }
+
+  async function saveTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSavingTask(true)
+    setTasksError('')
+
+    try {
+      const payload = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        url: form.url.trim(),
+        due_date: form.due_date || null,
+        assignee_id: form.assignee_id
+          ? Number(form.assignee_id)
+          : null,
+      }
+
+      let saved: Task
+
+      if (editingTask) {
+        saved = await request(`/api/tasks/${editingTask.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      } else {
+        saved = await request('/api/tasks', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
+      }
+
+      if (taskFiles.length) {
+        await uploadFiles(saved.id, taskFiles, 'task')
+      }
+
+      if (completionFiles.length) {
+        await uploadFiles(saved.id, completionFiles, 'completion')
+      }
+
+      setEditorOpen(false)
+      setTaskFiles([])
+      setCompletionFiles([])
+
+      await loadTasks()
+
+      if (selectedTask?.id === saved.id) {
+        await openDetails(saved.id)
+      }
+    } catch (err) {
+      setTasksError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось сохранить задание.'
+      )
+    } finally {
+      setSavingTask(false)
+    }
+  }
+
+  // Загружаем задание, историю и комментарии одновременно.
+  async function openDetails(id: number) {
+    setDetailLoading(true)
+    setDetailError('')
+    setSelectedTask(null)
+    setHistory([])
+    setCommentText('')
+
+    try {
+      const [task, events, comments] = await Promise.all([
+        request(`/api/tasks/${id}`),
+        request(`/api/tasks/${id}/history`).catch(() => []),
+        request(`/api/tasks/${id}/comments`),
+      ])
+
+      setSelectedTask({
+        ...task,
+        comments: Array.isArray(comments) ? comments : [],
+      })
+
+      setHistory(Array.isArray(events) ? events : [])
+    } catch (err) {
+      setDetailError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось открыть задание.'
+      )
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
   async function changeStatus(status: string) {
     if (!selectedTask) return
-    setChangingStatus(true); setDetailError('')
+
+    setChangingStatus(true)
+    setDetailError('')
+
     try {
-      await request(`/api/tasks/${selectedTask.id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
-      await loadTasks(); await openDetails(selectedTask.id)
-    } catch (err) { setDetailError(err instanceof Error ? err.message : 'Не удалось изменить статус.') }
-    finally { setChangingStatus(false) }
+      await request(`/api/tasks/${selectedTask.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
+
+      await loadTasks()
+      await openDetails(selectedTask.id)
+    } catch (err) {
+      setDetailError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось изменить статус.'
+      )
+    } finally {
+      setChangingStatus(false)
+    }
   }
+
   async function sendComment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!selectedTask || !commentText.trim()) return
-    setSendingComment(true); setDetailError('')
+    event.preventDefault()
+
+    if (!selectedTask || !commentText.trim()) return
+
+    setSendingComment(true)
+    setDetailError('')
+
     try {
-      await request(`/api/tasks/${selectedTask.id}/comments`, { method: 'POST', body: JSON.stringify({ body: commentText.trim() }) })
-      setCommentText(''); await openDetails(selectedTask.id); await loadTasks()
-    } catch (err) { setDetailError(err instanceof Error ? err.message : 'Не удалось отправить комментарий.') }
-    finally { setSendingComment(false) }
+      await request(`/api/tasks/${selectedTask.id}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ body: commentText.trim() }),
+      })
+
+      setCommentText('')
+
+      // После отправки повторно загружаем карточку и список комментариев.
+      await openDetails(selectedTask.id)
+      await loadTasks()
+    } catch (err) {
+      setDetailError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось отправить комментарий.'
+      )
+    } finally {
+      setSendingComment(false)
+    }
   }
 
-  const visibleTasks = useMemo(() => filter === 'all' ? tasks : tasks.filter((task) => task.status === filter), [tasks, filter])
-  const closeDetails = () => { setSelectedTask(null); setDetailError('') }
-  const photoGroups = (selectedTask?.photos || []).reduce<Record<string, Photo[]>>((groups, photo) => { (groups[photo.kind] ||= []).push(photo); return groups }, {})
+  const visibleTasks = useMemo(
+    () =>
+      filter === 'all'
+        ? tasks
+        : tasks.filter((task) => task.status === filter),
+    [tasks, filter]
+  )
 
-  if (loading) return <main className="page-shell centered-state"><LoaderCircle className="spinner" size={25} /><p>Проверяем вход…</p></main>
+  const closeDetails = () => {
+    setSelectedTask(null)
+    setDetailError('')
+  }
+
+  const photoGroups = (selectedTask?.photos || []).reduce<
+    Record<string, Photo[]>
+  >((groups, photo) => {
+    (groups[photo.kind] ||= []).push(photo)
+    return groups
+  }, {})
+
+  if (loading) {
+    return (
+      <main className="page-shell centered-state">
+        <LoaderCircle className="spinner" size={25} />
+        <p>Проверяем вход…</p>
+      </main>
+    )
+  }
 
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Наши дела"><span className="brand-mark"><Heart size={17} /></span><span>наши дела</span></a>
-        {user ? <div className="topbar-user"><span className="user-greeting">{user.display_name}</span><button className="icon-button" onClick={handleLogout} type="button" aria-label="Выйти" title="Выйти"><LogOut size={17} /></button></div> : <span className="private-label"><LockKeyhole size={13} /> только для двоих</span>}
+        <a className="brand" href="#" aria-label="Наши дела">
+          <span className="brand-mark"><Heart size={17} /></span>
+          <span>наши дела</span>
+        </a>
+
+        {user ? (
+          <div className="topbar-user">
+            <span className="user-greeting">{user.display_name}</span>
+            <button
+              className="icon-button"
+              onClick={handleLogout}
+              type="button"
+              aria-label="Выйти"
+              title="Выйти"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
+        ) : (
+          <span className="private-label">
+            <LockKeyhole size={13} /> только для двоих
+          </span>
+        )}
       </header>
 
-      {!user ? <>
-        <section className="welcome"><div className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</div><h1>Маленькие дела.<br /><em>Общая жизнь.</em></h1><p>Домашние задачи, договорённости и приятное чувство, когда всё сделано.</p></section>
-        <section className="login-card"><div className="login-heading"><div className="heading-icon"><LockKeyhole size={19} /></div><div><h2>Войти в наше пространство</h2><span>Используйте свой личный логин и пароль</span></div></div>
-          <form onSubmit={handleLogin}><label htmlFor="username">Логин</label><input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Введите логин" required /><label htmlFor="password">Пароль</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Введите пароль" required />{error && <div className="error-message" role="alert">{error}</div>}<button className="login-button" type="submit" disabled={submitting}>{submitting ? <><LoaderCircle className="spinner" size={17} /> Проверяем…</> : 'Войти'}</button></form>
-          <p className="privacy-note"><LockKeyhole size={13} /> Доступ только у двух участников семьи.</p></section>
-      </> : selectedTask ? <section className="detail-section">
-        <button className="back-button" onClick={closeDetails} type="button"><ArrowLeft size={16} /> К списку дел</button>
-        {detailLoading ? <div className="empty-state"><LoaderCircle className="spinner" size={24} /><p>Загружаем задание…</p></div> : <>
-          <div className="detail-header"><div><span className={`status-pill status-${selectedTask.status}`}>{statusLabels[selectedTask.status] || selectedTask.status}</span><span className="task-number"> № {selectedTask.id}</span><h1 className="detail-title">{selectedTask.title}</h1></div><button className="secondary-button" onClick={() => openEdit(selectedTask)} type="button"><Pencil size={15} /> Изменить</button></div>
-          {selectedTask.description && <p className="detail-description">{selectedTask.description}</p>}
-          <div className="detail-facts"><div><UserRound size={16} /><span>Исполнитель</span><strong>{selectedTask.assignee?.display_name || 'Не назначено'}</strong></div><div><CalendarDays size={16} /><span>Срок</span><strong>{selectedTask.due_date ? formatDate(selectedTask.due_date) : 'Не указан'}</strong></div><div><Clock3 size={16} /><span>Создано</span><strong>{formatDate(selectedTask.created_at)}</strong></div></div>
-          {selectedTask.url && <a className="task-link" href={selectedTask.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Открыть прикреплённую ссылку</a>}
-          <div className="status-actions"><span>Изменить статус:</span>{(['new', 'in_progress', 'completed'] as const).map((status) => <button key={status} type="button" disabled={changingStatus || selectedTask.status === status} className={`status-choice ${selectedTask.status === status ? 'chosen' : ''}`} onClick={() => void changeStatus(status)}>{status === 'completed' ? <CheckCircle2 size={14} /> : <Circle size={14} />}{statusLabels[status]}</button>)}</div>
-          <div className="detail-columns"><div className="detail-main-column">
-            <section className="detail-block"><h2><Camera size={17} /> Фотографии</h2>{selectedTask.photos?.length ? <div className="photo-file-list">{selectedTask.photos.map((photo) => <div className="photo-file" key={photo.id}><Paperclip size={15} /><span>{photo.original_name}</span><small>{photo.kind === 'completion' ? 'Отчёт о выполнении' : 'К заданию'}</small></div>)}</div> : <p className="muted-text">Фотографий пока нет.</p>}</section>
-            <section className="detail-block"><h2><MessageCircle size={17} /> Комментарии <span className="count-bubble">{selectedTask.comments_count || selectedTask.comments?.length || 0}</span></h2>
-              {selectedTask.comments?.length ? <div className="comment-list">{selectedTask.comments.map((comment) => <article className="comment" key={comment.id}><div className="comment-author">{comment.author?.display_name || comment.user?.display_name || comment.author_name || 'Участник'} <time>{formatDate(comment.created_at)}</time></div><p>{comment.body}</p></article>)}</div> : <p className="muted-text">Пока нет комментариев. Можно оставить первое сообщение.</p>}
-              <form className="comment-form" onSubmit={sendComment}><textarea value={commentText} onChange={(e) => setCommentText(e.target.value)} placeholder="Написать комментарий…" rows={3} /><button className="primary-button" disabled={sendingComment || !commentText.trim()} type="submit">{sendingComment ? <LoaderCircle className="spinner" size={16} /> : <Send size={15} />} Отправить</button></form>
-            </section>
-          </div><aside className="detail-side-column"><section className="detail-block"><h2><Clock3 size={17} /> История</h2>{history.length ? <div className="history-list">{history.map((item) => <div className="history-item" key={item.id}><span className="history-dot" /><div><p>{item.description || item.details || item.action || item.event_type || 'Изменение задания'}</p><small>{formatDate(item.created_at)}{(item.user?.display_name || item.actor?.display_name) ? ` · ${item.user?.display_name || item.actor?.display_name}` : ''}</small></div></div>)}</div> : <p className="muted-text">История пока пуста.</p>}</section></aside></div>
-          {detailError && <div className="error-message" role="alert">{detailError}</div>}
-        </>}
-      </section> : <>
-        <section className="dashboard-heading"><div><div className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</div><h1>Маленькие дела.<br /><em>Общая жизнь.</em></h1><p>Всё важное для дома — в одном месте.</p></div><div className="task-count"><ClipboardList size={19} /><strong>{tasks.length}</strong><span>{tasks.length === 1 ? 'дело' : tasks.length > 1 && tasks.length < 5 ? 'дела' : 'дел'}</span></div></section>
-        <section className="tasks-section"><div className="section-title-row"><div><h2>Общие задания</h2><p>Ваш список домашних дел</p></div><div className="section-actions"><button className="refresh-button" onClick={() => void loadTasks()} disabled={tasksLoading} type="button"><RefreshCw size={15} className={tasksLoading ? 'spinner' : ''} /> Обновить</button><button className="primary-button new-task-button" onClick={openCreate} type="button"><Plus size={16} /> Новое дело</button></div></div>
-          <nav className="filters" aria-label="Фильтр заданий">{([['all', 'Все'], ['new', 'Новые'], ['in_progress', 'В процессе'], ['completed', 'Выполнены']] as [Filter, string][]).map(([value, label]) => <button key={value} type="button" className={`filter-chip ${filter === value ? 'active' : ''}`} onClick={() => setFilter(value)}>{label}</button>)}</nav>
-          {tasksError && <div className="error-message task-error" role="alert">{tasksError}</div>}
-          {tasksLoading && tasks.length === 0 ? <div className="empty-state"><LoaderCircle className="spinner" size={24} /><p>Загружаем задания…</p></div> : visibleTasks.length === 0 ? <div className="empty-state"><div className="empty-icon"><ClipboardList size={25} /></div><h3>{tasks.length === 0 ? 'Пока всё спокойно' : 'Здесь пока пусто'}</h3><p>{tasks.length === 0 ? 'Создайте первое общее дело — и оно появится здесь.' : 'Для выбранного фильтра заданий нет.'}</p>{tasks.length === 0 && <button className="primary-button" onClick={openCreate} type="button"><Plus size={16} /> Создать первое дело</button>}</div> : <div className="task-list">{visibleTasks.map((task) => <button className="task-card" key={task.id} type="button" onClick={() => void openDetails(task.id)}><div className="task-card-top"><span className={`status-pill status-${task.status}`}>{statusLabels[task.status] || task.status}</span><span className="task-number">№ {task.id}</span></div><h3>{task.title}</h3>{task.description && <p className="task-description">{task.description}</p>}<div className="task-meta"><span className="assignee"><span className="avatar">{(task.assignee?.display_name || '?').slice(0, 1)}</span>{task.assignee?.display_name || 'Не назначено'}</span>{task.due_date && <span className="meta-item"><CalendarDays size={14} />{formatDate(task.due_date)}</span>}<span className="meta-item"><MessageCircle size={14} />{task.comments_count || 0}</span></div>{task.photos?.length > 0 && <div className="photo-note"><Camera size={13} /> {task.photos.length} {task.photos.length === 1 ? 'фотография' : 'фотографии'}</div>}</button>)}</div>}
-        </section>
-      </>}
+      {!user ? (
+        <>
+          <section className="welcome">
+            <div className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</div>
+            <h1>Маленькие дела.<br /><em>Общая жизнь.</em></h1>
+            <p>
+              Домашние задачи, договорённости и приятное чувство,
+              когда всё сделано.
+            </p>
+          </section>
 
-      {editorOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !savingTask) setEditorOpen(false) }}><section className="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title"><div className="modal-heading"><div><div className="eyebrow">ОБЩИЕ ДЕЛА</div><h2 id="editor-title">{editingTask ? 'Редактировать дело' : 'Новое дело'}</h2></div><button className="icon-button" type="button" onClick={() => setEditorOpen(false)} disabled={savingTask} aria-label="Закрыть"><X size={18} /></button></div>
-        <form className="task-form" onSubmit={saveTask}><label htmlFor="task-title">Название дела *</label><input id="task-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Например, купить продукты" required maxLength={200} />
-          <label htmlFor="task-description">Описание и комментарий</label><textarea id="task-description" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Что нужно сделать?" />
-          <label htmlFor="task-url">Ссылка</label><input id="task-url" type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" />
-          <div className="form-two-columns"><div><label htmlFor="task-due">Срок выполнения</label><input id="task-due" type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></div><div><label htmlFor="task-assignee">Кому поручить</label><select id="task-assignee" value={form.assignee_id} onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}><option value="">Не назначено</option>{users.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></div></div>
-          <label htmlFor="task-photos">Фотографии к заданию</label><input id="task-photos" className="file-input" type="file" accept="image/*" multiple onChange={(e) => setTaskFiles(Array.from(e.target.files || []))} /><small className="field-hint">{taskFiles.length ? `Выбрано файлов: ${taskFiles.length}` : 'Можно выбрать несколько фотографий.'}</small>
-          <label htmlFor="completion-photos">Фотоотчёт о выполнении</label><input id="completion-photos" className="file-input" type="file" accept="image/*" multiple onChange={(e) => setCompletionFiles(Array.from(e.target.files || []))} /><small className="field-hint">Фото будут прикреплены к заданию как отчёт о выполнении.</small>
-          <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setEditorOpen(false)} disabled={savingTask}>Отмена</button><button className="primary-button" type="submit" disabled={savingTask || !form.title.trim()}>{savingTask ? <><LoaderCircle className="spinner" size={16} /> Сохраняем…</> : 'Сохранить дело'}</button></div>
-        </form></section></div>}
-      <footer>Сделано для вас двоих <span>♥</span></footer>
+          <section className="login-card">
+            <div className="login-heading">
+              <div className="heading-icon"><LockKeyhole size={19} /></div>
+              <div>
+                <h2>Войти в наше пространство</h2>
+                <span>Используйте свой личный логин и пароль</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleLogin}>
+              <label htmlFor="username">Логин</label>
+              <input
+                id="username"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Введите логин"
+                required
+              />
+
+              <label htmlFor="password">Пароль</label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Введите пароль"
+                required
+              />
+
+              {error && (
+                <div className="error-message" role="alert">{error}</div>
+              )}
+
+              <button
+                className="login-button"
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <LoaderCircle className="spinner" size={17} />
+                    Проверяем…
+                  </>
+                ) : 'Войти'}
+              </button>
+            </form>
+
+            <p className="privacy-note">
+              <LockKeyhole size={13} />
+              Доступ только у двух участников семьи.
+            </p>
+          </section>
+        </>
+      ) : selectedTask ? (
+        <section className="detail-section">
+          <button
+            className="back-button"
+            onClick={closeDetails}
+            type="button"
+          >
+            <ArrowLeft size={16} /> К списку дел
+          </button>
+
+          {detailLoading ? (
+            <div className="empty-state">
+              <LoaderCircle className="spinner" size={24} />
+              <p>Загружаем задание…</p>
+            </div>
+          ) : (
+            <>
+              <div className="detail-header">
+                <div>
+                  <span className={`status-pill status-${selectedTask.status}`}>
+                    {statusLabels[selectedTask.status] || selectedTask.status}
+                  </span>
+                  <span className="task-number"> № {selectedTask.id}</span>
+                  <h1 className="detail-title">{selectedTask.title}</h1>
+                </div>
+
+                <button
+                  className="secondary-button"
+                  onClick={() => openEdit(selectedTask)}
+                  type="button"
+                >
+                  <Pencil size={15} /> Изменить
+                </button>
+              </div>
+
+              {selectedTask.description && (
+                <p className="detail-description">
+                  {selectedTask.description}
+                </p>
+              )}
+
+              <div className="detail-facts">
+                <div>
+                  <UserRound size={16} />
+                  <span>Исполнитель</span>
+                  <strong>
+                    {selectedTask.assignee?.display_name || 'Не назначено'}
+                  </strong>
+                </div>
+
+                <div>
+                  <CalendarDays size={16} />
+                  <span>Срок</span>
+                  <strong>
+                    {selectedTask.due_date
+                      ? formatDate(selectedTask.due_date)
+                      : 'Не указан'}
+                  </strong>
+                </div>
+
+                <div>
+                  <Clock3 size={16} />
+                  <span>Создано</span>
+                  <strong>{formatDate(selectedTask.created_at)}</strong>
+                </div>
+              </div>
+
+              {selectedTask.url && (
+                <a
+                  className="task-link"
+                  href={selectedTask.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={15} />
+                  Открыть прикреплённую ссылку
+                </a>
+              )}
+
+              <div className="status-actions">
+                <span>Изменить статус:</span>
+
+                {(['new', 'in_progress', 'completed'] as const).map(
+                  (status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      disabled={
+                        changingStatus || selectedTask.status === status
+                      }
+                      className={`status-choice ${
+                        selectedTask.status === status ? 'chosen' : ''
+                      }`}
+                      onClick={() => void changeStatus(status)}
+                    >
+                      {status === 'completed'
+                        ? <CheckCircle2 size={14} />
+                        : <Circle size={14} />}
+                      {statusLabels[status]}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <div className="detail-columns">
+                <div className="detail-main-column">
+                  <section className="detail-block">
+                    <h2><Camera size={17} /> Фотографии</h2>
+
+                    {selectedTask.photos?.length ? (
+                      <div className="photo-file-list">
+                        {selectedTask.photos.map((photo) => (
+                          <div className="photo-file" key={photo.id}>
+                            <Paperclip size={15} />
+                            <span>{photo.original_name}</span>
+                            <small>
+                              {photo.kind === 'completion'
+                                ? 'Отчёт о выполнении'
+                                : 'К заданию'}
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted-text">Фотографий пока нет.</p>
+                    )}
+                  </section>
+
+                  <section className="detail-block">
+                    <h2>
+                      <MessageCircle size={17} />
+                      Комментарии
+                      <span className="count-bubble">
+                        {selectedTask.comments?.length ?? selectedTask.comments_count ?? 0}
+                      </span>
+                    </h2>
+
+                    {selectedTask.comments?.length ? (
+                      <div className="comment-list">
+                        {selectedTask.comments.map((comment) => (
+                          <article className="comment" key={comment.id}>
+                            <div className="comment-author">
+                              {comment.display_name || 'Участник'}
+                              <time>{formatDate(comment.created_at)}</time>
+                            </div>
+                            <p>{comment.body}</p>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted-text">
+                        Пока нет комментариев. Можно оставить первое сообщение.
+                      </p>
+                    )}
+
+                    <form className="comment-form" onSubmit={sendComment}>
+                      <textarea
+                        value={commentText}
+                        onChange={(e) => setCommentText(e.target.value)}
+                        placeholder="Написать комментарий…"
+                        rows={3}
+                      />
+
+                      <button
+                        className="primary-button"
+                        disabled={sendingComment || !commentText.trim()}
+                        type="submit"
+                      >
+                        {sendingComment ? (
+                          <LoaderCircle className="spinner" size={16} />
+                        ) : (
+                          <Send size={15} />
+                        )}
+                        Отправить
+                      </button>
+                    </form>
+                  </section>
+                </div>
+
+                <aside className="detail-side-column">
+                  <section className="detail-block">
+                    <h2><Clock3 size={17} /> История</h2>
+
+                    {history.length ? (
+                      <div className="history-list">
+                        {history.map((item) => (
+                          <div className="history-item" key={item.id}>
+                            <span className="history-dot" />
+                            <div>
+                              <p>
+                                {item.description ||
+                                  item.details ||
+                                  item.action ||
+                                  item.event_type ||
+                                  'Изменение задания'}
+                              </p>
+                              <small>
+                                {formatDate(item.created_at)}
+                                {(item.user?.display_name ||
+                                  item.actor?.display_name)
+                                  ? ` · ${item.user?.display_name || item.actor?.display_name}`
+                                  : ''}
+                              </small>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted-text">История пока пуста.</p>
+                    )}
+                  </section>
+                </aside>
+              </div>
+
+              {detailError && (
+                <div className="error-message" role="alert">
+                  {detailError}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className="dashboard-heading">
+            <div>
+              <div className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</div>
+              <h1>Маленькие дела.<br /><em>Общая жизнь.</em></h1>
+              <p>Всё важное для дома — в одном месте.</p>
+            </div>
+
+            <div className="task-count">
+              <ClipboardList size={19} />
+              <strong>{tasks.length}</strong>
+              <span>
+                {tasks.length === 1
+                  ? 'дело'
+                  : tasks.length > 1 && tasks.length < 5
+                    ? 'дела'
+                    : 'дел'}
+              </span>
+            </div>
+          </section>
+
+          <section className="tasks-section">
+            <div className="section-title-row">
+              <div>
+                <h2>Общие задания</h2>
+                <p>Ваш список домашних дел</p>
+              </div>
+
+              <div className="section-actions">
+                <button
+                  className="refresh-button"
+                  onClick={() => void loadTasks()}
+                  disabled={tasksLoading}
+                  type="button"
+                >
+                  <RefreshCw
+                    size={15}
+                    className={tasksLoading ? 'spinner' : ''}
+                  />
+                  Обновить
+                </button>
+
+                <button
+                  className="primary-button new-task-button"
+                  onClick={openCreate}
+                  type="button"
+                >
+                  <Plus size={16} /> Новое дело
+                </button>
+              </div>
+            </div>
+
+            <nav className="filters" aria-label="Фильтр заданий">
+              {([
+                ['all', 'Все'],
+                ['new', 'Новые'],
+                ['in_progress', 'В процессе'],
+                ['completed', 'Выполнены'],
+              ] as [Filter, string][]).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`filter-chip ${filter === value ? 'active' : ''}`}
+                  onClick={() => setFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+
+            {tasksError && (
+              <div className="error-message task-error" role="alert">
+                {tasksError}
+              </div>
+            )}
+
+            {tasksLoading && tasks.length === 0 ? (
+              <div className="empty-state">
+                <LoaderCircle className="spinner" size={24} />
+                <p>Загружаем задания…</p>
+              </div>
+            ) : visibleTasks.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">
+                  <ClipboardList size={25} />
+                </div>
+                <h3>
+                  {tasks.length === 0
+                    ? 'Пока всё спокойно'
+                    : 'Здесь пока пусто'}
+                </h3>
+                <p>
+                  {tasks.length === 0
+                    ? 'Создайте первое общее дело — и оно появится здесь.'
+                    : 'Для выбранного фильтра заданий нет.'}
+                </p>
+                {tasks.length === 0 && (
+                  <button
+                    className="primary-button"
+                    onClick={openCreate}
+                    type="button"
+                  >
+                    <Plus size={16} /> Создать первое дело
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="task-list">
+                {visibleTasks.map((task) => (
+                  <button
+                    className="task-card"
+                    key={task.id}
+                    type="button"
+                    onClick={() => void openDetails(task.id)}
+                  >
+                    <div className="task-card-top">
+                      <span className={`status-pill status-${task.status}`}>
+                        {statusLabels[task.status] || task.status}
+                      </span>
+                      <span className="task-number">№ {task.id}</span>
+                    </div>
+
+                    <h3>{task.title}</h3>
+
+                    {task.description && (
+                      <p className="task-description">{task.description}</p>
+                    )}
+
+                    <div className="task-meta">
+                      <span className="assignee">
+                        <span className="avatar">
+                          {(task.assignee?.display_name || '?').slice(0, 1)}
+                        </span>
+                        {task.assignee?.display_name || 'Не назначено'}
+                      </span>
+
+                      {task.due_date && (
+                        <span className="meta-item">
+                          <CalendarDays size={14} />
+                          {formatDate(task.due_date)}
+                        </span>
+                      )}
+
+                      <span className="meta-item">
+                        <MessageCircle size={14} />
+                        {task.comments_count || 0}
+                      </span>
+                    </div>
+
+                    {task.photos?.length > 0 && (
+                      <div className="photo-note">
+                        <Camera size={13} />
+                        {task.photos.length}{' '}
+                        {task.photos.length === 1
+                          ? 'фотография'
+                          : 'фотографии'}
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {editorOpen && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !savingTask) {
+              setEditorOpen(false)
+            }
+          }}
+        >
+          <section
+            className="editor-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="editor-title"
+          >
+            <div className="modal-heading">
+              <div>
+                <div className="eyebrow">ОБЩИЕ ДЕЛА</div>
+                <h2 id="editor-title">
+                  {editingTask ? 'Редактировать дело' : 'Новое дело'}
+                </h2>
+              </div>
+
+              <button
+                className="icon-button"
+                type="button"
+                onClick={() => setEditorOpen(false)}
+                disabled={savingTask}
+                aria-label="Закрыть"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form className="task-form" onSubmit={saveTask}>
+              <label htmlFor="task-title">Название дела *</label>
+              <input
+                id="task-title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Например, купить продукты"
+                required
+                maxLength={200}
+              />
+
+              <label htmlFor="task-description">Описание и комментарий</label>
+              <textarea
+                id="task-description"
+                rows={4}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Что нужно сделать?"
+              />
+
+              <label htmlFor="task-url">Ссылка</label>
+              <input
+                id="task-url"
+                type="url"
+                value={form.url}
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+                placeholder="https://…"
+              />
+
+              <div className="form-two-columns">
+                <div>
+                  <label htmlFor="task-due">Срок выполнения</label>
+                  <input
+                    id="task-due"
+                    type="date"
+                    value={form.due_date}
+                    onChange={(e) => setForm({ ...form, due_date: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="task-assignee">Кому поручить</label>
+                  <select
+                    id="task-assignee"
+                    value={form.assignee_id}
+                    onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}
+                  >
+                    <option value="">Не назначено</option>
+                    {users.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.display_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <label htmlFor="task-photos">Фотографии к заданию</label>
+              <input
+                id="task-photos"
+                className="file-input"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => setTaskFiles(Array.from(e.target.files || []))}
+              />
+              <small className="field-hint">
+                {taskFiles.length
+                  ? `Выбрано файлов: ${taskFiles.length}`
+                  : 'Можно выбрать несколько фотографий.'}
+              </small>
+
+              <label htmlFor="completion-photos">Фотоотчёт о выполнении</label>
+              <input
+                id="completion-photos"
+                className="file-input"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => setCompletionFiles(Array.from(e.target.files || []))}
+              />
+              <small className="field-hint">
+                Фото будут прикреплены к заданию как отчёт о выполнении.
+              </small>
+
+              <div className="modal-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setEditorOpen(false)}
+                  disabled={savingTask}
+                >
+                  Отмена
+                </button>
+
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={savingTask || !form.title.trim()}
+                >
+                  {savingTask ? (
+                    <>
+                      <LoaderCircle className="spinner" size={16} />
+                      Сохраняем…
+                    </>
+                  ) : 'Сохранить дело'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      <footer>
+        Сделано для вас двоих <span>♥</span>
+      </footer>
     </main>
   )
 }
