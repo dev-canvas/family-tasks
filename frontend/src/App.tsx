@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
-  Camera, Clock3, CheckCircle2, Circle, Send, UserRound,
+  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Image as ImageIcon,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
@@ -60,7 +60,7 @@ type Task = {
   comments?: Comment[]
 }
 
-type Filter = 'all' | 'new' | 'in_progress' | 'completed'
+type Filter = 'all' | 'mine' | 'new' | 'in_progress' | 'completed'
 
 type TaskForm = {
   title: string
@@ -556,13 +556,17 @@ export default function App() {
     }
   }
 
-  const visibleTasks = useMemo(
-    () =>
-      filter === 'all'
-        ? tasks
-        : tasks.filter((task) => task.status === filter),
-    [tasks, filter]
-  )
+  // Фильтрация заданий.
+  // «Мои дела» — задания, где текущий пользователь исполнитель.
+  const visibleTasks = useMemo(() => {
+    if (filter === 'all') return tasks
+
+    if (filter === 'mine') {
+      return tasks.filter((task) => task.assignee_id === user?.id)
+    }
+
+    return tasks.filter((task) => task.status === filter)
+  }, [tasks, filter, user])
 
   const closeDetails = () => {
     setSelectedTask(null)
@@ -1003,6 +1007,7 @@ export default function App() {
             <nav className="filters" aria-label="Фильтр заданий">
               {([
                 ['all', 'Все'],
+                ['mine', 'Мои дела'],
                 ['new', 'Новые'],
                 ['in_progress', 'В процессе'],
                 ['completed', 'Выполнены'],
