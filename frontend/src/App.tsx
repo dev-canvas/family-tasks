@@ -672,7 +672,7 @@ export default function App() {
   // 1. Исполнитель — все, мои или не мои задания.
   // 2. Статус — все, новые, в процессе или выполненные.
   const visibleTasks = useMemo(() => {
-    return tasks.filter((task) => {
+    const filtered = tasks.filter((task) => {
       const matchesAssignee =
         assigneeFilter === 'all' ||
         (assigneeFilter === 'mine' && task.assignee_id === user?.id) ||
@@ -683,6 +683,17 @@ export default function App() {
 
       return matchesAssignee && matchesStatus
     })
+
+    // При просмотре всех статусов выполненные задания перемещаем вниз.
+    if (statusFilter === 'all') {
+      filtered.sort((a, b) => {
+        if (a.status === 'completed' && b.status !== 'completed') return 1
+        if (a.status !== 'completed' && b.status === 'completed') return -1
+        return 0
+      })
+    }
+
+    return filtered
   }, [tasks, assigneeFilter, statusFilter, user])
 
   const closeDetails = () => {
@@ -1204,7 +1215,7 @@ export default function App() {
               <div className="task-list">
                 {visibleTasks.map((task) => (
                   <article
-                    className="task-card"
+                    className={`task-card task-card-${task.status}`}
                     key={task.id}
                     role="button"
                     tabIndex={0}
@@ -1218,23 +1229,9 @@ export default function App() {
                     }}
                   >
                     <div className="task-card-top">
-                      <select
-                        className={`status-pill status-${task.status} task-status-select`}
-                        value={task.status}
-                        disabled={updatingTaskIds.includes(task.id)}
-                        aria-label={`Изменить статус задания «${task.title}»`}
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                        onChange={(event) => {
-                          event.stopPropagation()
-                          void changeListTaskStatus(task.id, event.target.value)
-                        }}
-                        style={{ cursor: 'pointer', font: 'inherit' }}
-                      >
-                        <option value="new">Новое</option>
-                        <option value="in_progress">В процессе</option>
-                        <option value="completed">Выполнено</option>
-                      </select>
+                      <span className={`status-pill status-${task.status}`}>
+                        {statusLabels[task.status] || 'Новое'}
+                      </span>
                       <span className="task-number">№ {task.id}</span>
                     </div>
 
@@ -1274,6 +1271,53 @@ export default function App() {
                           : 'фотографии'}
                       </div>
                     )}
+                    <div className="task-status-actions" aria-label={`Изменить статус задания «${task.title}»`}>
+                      <button
+                        type="button"
+                        className={`task-status-button task-status-new${task.status === 'new' ? ' active' : ''}`}
+                        title="Новое"
+                        aria-label="Установить статус: новое"
+                        aria-pressed={task.status === 'new'}
+                        disabled={updatingTaskIds.includes(task.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          void changeListTaskStatus(task.id, 'new')
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        🔴
+                      </button>
+                      <button
+                        type="button"
+                        className={`task-status-button task-status-progress${task.status === 'in_progress' ? ' active' : ''}`}
+                        title="В процессе"
+                        aria-label="Установить статус: в процессе"
+                        aria-pressed={task.status === 'in_progress'}
+                        disabled={updatingTaskIds.includes(task.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          void changeListTaskStatus(task.id, 'in_progress')
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        🟡
+                      </button>
+                      <button
+                        type="button"
+                        className={`task-status-button task-status-completed${task.status === 'completed' ? ' active' : ''}`}
+                        title="Выполнено"
+                        aria-label="Установить статус: выполнено"
+                        aria-pressed={task.status === 'completed'}
+                        disabled={updatingTaskIds.includes(task.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          void changeListTaskStatus(task.id, 'completed')
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        🟢 ✓
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
