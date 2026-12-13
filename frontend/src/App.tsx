@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
-  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Image as ImageIcon,
+  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Trash2, Image as ImageIcon,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
@@ -141,6 +141,8 @@ export default function App() {
   const [sendingComment, setSendingComment] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [changingStatus, setChangingStatus] = useState(false)
+  const [deletingTask, setDeletingTask] = useState(false)
+  const [deletingPhotoIds, setDeletingPhotoIds] = useState<number[]>([])
 
   // Адреса временно загруженных изображений.
   const [photoUrls, setPhotoUrls] = useState<Record<number, string>>({})
@@ -640,6 +642,80 @@ export default function App() {
     }
   }
 
+  async function deletePhoto(photo: Photo) {
+    if (!selectedTask || deletingPhotoIds.includes(photo.id)) return
+
+    const confirmed = window.confirm(
+      `Удалить фотографию «${photo.original_name}»?\n\nВосстановить её будет нельзя.`
+    )
+    if (!confirmed) return
+
+    setDeletingPhotoIds((current) => [...current, photo.id])
+    setDetailError('')
+
+    try {
+      await request(`/api/photos/${photo.id}`, { method: 'DELETE' })
+
+      const taskId = selectedTask.id
+      setSelectedTask((current) => current && current.id === taskId
+        ? { ...current, photos: current.photos.filter((item) => item.id !== photo.id) }
+        : current
+      )
+      setTasks((current) => current.map((task) => task.id === taskId
+        ? { ...task, photos: task.photos.filter((item) => item.id !== photo.id) }
+        : task
+      ))
+
+      const imageUrl = photoUrls[photo.id]
+      if (imageUrl) URL.revokeObjectURL(imageUrl)
+      setPhotoUrls((current) => {
+        const next = { ...current }
+        delete next[photo.id]
+        return next
+      })
+      if (lightboxPhoto?.id === photo.id) setLightboxPhoto(null)
+    } catch (err) {
+      setDetailError(
+        err instanceof Error ? err.message : 'Не удалось удалить фотографию.'
+      )
+    } finally {
+      setDeletingPhotoIds((current) => current.filter((id) => id !== photo.id))
+    }
+  }
+
+  async function deleteSelectedTask() {
+    if (!selectedTask || deletingTask) return
+
+    const confirmed = window.confirm(
+      `Удалить задание «${selectedTask.title}»?\\n\\nКомментарии и фотографии этого задания тоже будут удалены. Восстановить его будет нельзя.`
+    )
+
+    if (!confirmed) return
+
+    const taskId = selectedTask.id
+    setDeletingTask(true)
+    setDetailError('')
+
+    try {
+      await request(`/api/tasks/${taskId}`, { method: 'DELETE' })
+
+      setTasks((current) => current.filter((task) => task.id !== taskId))
+      setSelectedTask(null)
+      setHistory([])
+      setCommentText('')
+      setLightboxPhoto(null)
+      setPhotoUrls({})
+    } catch (err) {
+      setDetailError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось удалить задание.'
+      )
+    } finally {
+      setDeletingTask(false)
+    }
+  }
+
   async function sendComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -839,13 +915,29 @@ export default function App() {
                   <h1 className="detail-title">{selectedTask.title}</h1>
                 </div>
 
-                <button
-                  className="secondary-button"
-                  onClick={() => openEdit(selectedTask)}
-                  type="button"
-                >
-                  <Pencil size={15} /> Изменить
-                </button>
+                <div className="detail-header-actions">
+                  <button
+                    className="secondary-button"
+                    onClick={() => openEdit(selectedTask)}
+                    type="button"
+                    disabled={deletingTask}
+                  >
+                    <Pencil size={15} /> Изменить
+                  </button>
+                  <button
+                    className="danger-button"
+                    onClick={() => void deleteSelectedTask()}
+                    type="button"
+                    disabled={deletingTask}
+                  >
+                    {deletingTask ? (
+                      <LoaderCircle className="spinner" size={15} />
+                    ) : (
+                      <Trash2 size={15} />
+                    )}
+                    {deletingTask ? 'Удаляем…' : 'Удалить'}
+                  </button>
+                </div>
               </div>
 
               {selectedTask.description && (
@@ -929,24 +1021,34 @@ export default function App() {
                             <h3>К заданию</h3>
                             <div className="photo-gallery">
                               {taskPhotos.map((photo) => (
-                                <button
-                                  className="photo-thumbnail"
-                                  key={photo.id}
-                                  type="button"
-                                  onClick={() => setLightboxPhoto(photo)}
-                                  aria-label={`Открыть фотографию ${photo.original_name}`}
-                                >
-                                  {photoUrls[photo.id] ? (
-                                    <img
-                                      src={photoUrls[photo.id]}
-                                      alt={photo.original_name}
-                                    />
-                                  ) : (
-                                    <span className="photo-loading">
-                                      <LoaderCircle className="spinner" size={20} />
-                                    </span>
-                                  )}
-                                </button>
+                                <div className="photo-thumbnail-wrap" key={photo.id}>
+                                  <button
+                                    className="photo-thumbnail"
+                                    type="button"
+                                    onClick={() => setLightboxPhoto(photo)}
+                                    aria-label={`Открыть фотографию ${photo.original_name}`}
+                                  >
+                                    {photoUrls[photo.id] ? (
+                                      <img src={photoUrls[photo.id]} alt={photo.original_name} />
+                                    ) : (
+                                      <span className="photo-loading">
+                                        <LoaderCircle className="spinner" size={20} />
+                                      </span>
+                                    )}
+                                  </button>
+                                  <button
+                                    className="photo-delete-button"
+                                    type="button"
+                                    disabled={deletingPhotoIds.includes(photo.id)}
+                                    onClick={() => void deletePhoto(photo)}
+                                    aria-label={`Удалить фотографию ${photo.original_name}`}
+                                    title="Удалить фотографию"
+                                  >
+                                    {deletingPhotoIds.includes(photo.id)
+                                      ? <LoaderCircle className="spinner" size={15} />
+                                      : <Trash2 size={15} />}
+                                  </button>
+                                </div>
                               ))}
                             </div>
                           </div>
@@ -957,24 +1059,34 @@ export default function App() {
                             <h3>Фотоотчёт о выполнении</h3>
                             <div className="photo-gallery">
                               {completionPhotos.map((photo) => (
-                                <button
-                                  className="photo-thumbnail"
-                                  key={photo.id}
-                                  type="button"
-                                  onClick={() => setLightboxPhoto(photo)}
-                                  aria-label={`Открыть фотографию ${photo.original_name}`}
-                                >
-                                  {photoUrls[photo.id] ? (
-                                    <img
-                                      src={photoUrls[photo.id]}
-                                      alt={photo.original_name}
-                                    />
-                                  ) : (
-                                    <span className="photo-loading">
-                                      <LoaderCircle className="spinner" size={20} />
-                                    </span>
-                                  )}
-                                </button>
+                                <div className="photo-thumbnail-wrap" key={photo.id}>
+                                  <button
+                                    className="photo-thumbnail"
+                                    type="button"
+                                    onClick={() => setLightboxPhoto(photo)}
+                                    aria-label={`Открыть фотографию ${photo.original_name}`}
+                                  >
+                                    {photoUrls[photo.id] ? (
+                                      <img src={photoUrls[photo.id]} alt={photo.original_name} />
+                                    ) : (
+                                      <span className="photo-loading">
+                                        <LoaderCircle className="spinner" size={20} />
+                                      </span>
+                                    )}
+                                  </button>
+                                  <button
+                                    className="photo-delete-button"
+                                    type="button"
+                                    disabled={deletingPhotoIds.includes(photo.id)}
+                                    onClick={() => void deletePhoto(photo)}
+                                    aria-label={`Удалить фотографию ${photo.original_name}`}
+                                    title="Удалить фотографию"
+                                  >
+                                    {deletingPhotoIds.includes(photo.id)
+                                      ? <LoaderCircle className="spinner" size={15} />
+                                      : <Trash2 size={15} />}
+                                  </button>
+                                </div>
                               ))}
                             </div>
                           </div>
@@ -1355,7 +1467,20 @@ export default function App() {
                 <span>Загружаем фотографию…</span>
               </div>
             )}
-            <p>{lightboxPhoto.original_name}</p>
+            <div className="lightbox-photo-actions">
+              <p>{lightboxPhoto.original_name}</p>
+              <button
+                className="danger-button lightbox-delete-button"
+                type="button"
+                disabled={deletingPhotoIds.includes(lightboxPhoto.id)}
+                onClick={() => void deletePhoto(lightboxPhoto)}
+              >
+                {deletingPhotoIds.includes(lightboxPhoto.id)
+                  ? <LoaderCircle className="spinner" size={16} />
+                  : <Trash2 size={16} />}
+                Удалить фото
+              </button>
+            </div>
           </div>
         </div>
       )}
