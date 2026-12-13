@@ -60,7 +60,8 @@ type Task = {
   comments?: Comment[]
 }
 
-type Filter = 'all' | 'mine' | 'new' | 'in_progress' | 'completed'
+type AssigneeFilter = 'all' | 'mine' | 'others'
+type StatusFilter = 'all' | 'new' | 'in_progress' | 'completed'
 
 type TaskForm = {
   title: string
@@ -122,7 +123,8 @@ export default function App() {
   const [users, setUsers] = useState<User[]>([])
   const [tasksLoading, setTasksLoading] = useState(false)
   const [tasksError, setTasksError] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -556,17 +558,22 @@ export default function App() {
     }
   }
 
-  // Фильтрация заданий.
-  // «Мои дела» — задания, где текущий пользователь исполнитель.
+  // Два независимых уровня фильтрации:
+  // 1. Исполнитель — все, мои или не мои задания.
+  // 2. Статус — все, новые, в процессе или выполненные.
   const visibleTasks = useMemo(() => {
-    if (filter === 'all') return tasks
+    return tasks.filter((task) => {
+      const matchesAssignee =
+        assigneeFilter === 'all' ||
+        (assigneeFilter === 'mine' && task.assignee_id === user?.id) ||
+        (assigneeFilter === 'others' && task.assignee_id !== user?.id)
 
-    if (filter === 'mine') {
-      return tasks.filter((task) => task.assignee_id === user?.id)
-    }
+      const matchesStatus =
+        statusFilter === 'all' || task.status === statusFilter
 
-    return tasks.filter((task) => task.status === filter)
-  }, [tasks, filter, user])
+      return matchesAssignee && matchesStatus
+    })
+  }, [tasks, assigneeFilter, statusFilter, user])
 
   const closeDetails = () => {
     setSelectedTask(null)
@@ -1004,24 +1011,48 @@ export default function App() {
               </div>
             </div>
 
-            <nav className="filters" aria-label="Фильтр заданий">
-              {([
-                ['all', 'Все'],
-                ['mine', 'Мои дела'],
-                ['new', 'Новые'],
-                ['in_progress', 'В процессе'],
-                ['completed', 'Выполнены'],
-              ] as [Filter, string][]).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`filter-chip ${filter === value ? 'active' : ''}`}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+            <div className="filter-groups">
+              <div className="filter-group">
+                <span className="filter-group-label">Исполнитель</span>
+                <nav className="filters" aria-label="Фильтр по исполнителю">
+                  {([
+                    ['all', 'Все'],
+                    ['mine', 'Мои'],
+                    ['others', 'Не мои'],
+                  ] as [AssigneeFilter, string][]).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`filter-chip ${assigneeFilter === value ? 'active' : ''}`}
+                      onClick={() => setAssigneeFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="filter-group">
+                <span className="filter-group-label">Статус</span>
+                <nav className="filters" aria-label="Фильтр по статусу">
+                  {([
+                    ['all', 'Все статусы'],
+                    ['new', 'Новые'],
+                    ['in_progress', 'В процессе'],
+                    ['completed', 'Выполнены'],
+                  ] as [StatusFilter, string][]).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`filter-chip ${statusFilter === value ? 'active' : ''}`}
+                      onClick={() => setStatusFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </div>
 
             {tasksError && (
               <div className="error-message task-error" role="alert">
