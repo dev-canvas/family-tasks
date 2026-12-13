@@ -224,3 +224,86 @@ footer span{color:#c58f91;margin-left:4px}
   .photo-file{align-items:flex-start;flex-wrap:wrap}
   .photo-file small{width:100%;padding-left:23px}
 }
+
+/* Цвет карточки в зависимости от статуса */
+.task-card-new {
+  background: #fff8f7;
+  border-color: #f0d9d5;
+}
+
+.task-card-in_progress {
+  background: #fffdf4;
+  border-color: #eee3bd;
+}
+
+.task-card-completed {
+  background: #f5faf5;
+  border-color: #d7e7d6;
+}
+
+/* Кнопки смены статуса */
+.task-status-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #0000000c;
+}
+
+.task-status-button {
+  min-width: 39px;
+  height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid #e8eae4;
+  border-radius: 11px;
+  background: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+
+.task-status-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.task-status-button.active {
+  border-width: 2px;
+  font-weight: 700;
+  box-shadow: 0 2px 7px #34483b12;
+}
+
+.task-status-new.active {
+  border-color: #d99a91;
+  background: #fbe9e6;
+}
+
+.task-status-progress.active {
+  border-color: #d8bd69;
+  background: #fbf3d9;
+}
+
+.task-status-completed.active {
+  border-color: #8eaf91;
+  background: #e6f1e5;
+}
+
+.task-status-button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+@media(max-width:640px) {
+  .task-status-actions {
+    gap: 10px;
+  }
+
+  .task-status-button {
+    min-width: 42px;
+    height: 38px;
+  }
+}
