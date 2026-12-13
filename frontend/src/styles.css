@@ -356,3 +356,289 @@ footer span{color:#c58f91;margin-left:4px}
 .lightbox-delete-button {
   padding: 8px 12px;
 }
+
+
+/* Темы оформления приложения */
+:root {
+  color-scheme: light;
+  background: #ffffff;
+}
+
+body {
+  background: #ffffff;
+  color: #29352e;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-toggle {
+  color: #647766;
+}
+
+/* Цвет текста в плашке соответствует статусу */
+.status-pill.status-new {
+  background: #fbe9e6;
+  color: #b34f45;
+}
+
+.status-pill.status-in_progress {
+  background: #fbf3d9;
+  color: #92701e;
+}
+
+.status-pill.status-completed {
+  background: #e6f1e5;
+  color: #47764d;
+}
+
+/* Тёмная тема */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background: #171d19;
+  color: #e7ece7;
+}
+
+:root[data-theme="dark"] body {
+  background: #171d19;
+  color: #e7ece7;
+}
+
+:root[data-theme="dark"] .topbar {
+  border-bottom-color: #303a33;
+}
+
+:root[data-theme="dark"] .brand,
+:root[data-theme="dark"] .task-card h3,
+:root[data-theme="dark"] .section-title-row h2,
+:root[data-theme="dark"] .detail-block h2,
+:root[data-theme="dark"] .modal-heading h2 {
+  color: #e3ebe3;
+}
+
+:root[data-theme="dark"] .brand-mark,
+:root[data-theme="dark"] .heading-icon,
+:root[data-theme="dark"] .avatar,
+:root[data-theme="dark"] .empty-icon,
+:root[data-theme="dark"] .count-bubble {
+  background: #29382e;
+  color: #a9c5ad;
+}
+
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .refresh-button,
+:root[data-theme="dark"] .secondary-button,
+:root[data-theme="dark"] .task-status-button,
+:root[data-theme="dark"] .status-choice,
+:root[data-theme="dark"] .task-count,
+:root[data-theme="dark"] .detail-facts > div,
+:root[data-theme="dark"] .status-actions,
+:root[data-theme="dark"] .detail-block,
+:root[data-theme="dark"] .login-card,
+:root[data-theme="dark"] .editor-modal {
+  background: #222b25;
+  border-color: #39453c;
+  color: #d5dfd6;
+}
+
+:root[data-theme="dark"] .task-card {
+  box-shadow: 0 8px 24px #00000020;
+  color: #e2e9e2;
+}
+
+/* Сохраняем цветовую разницу карточек и в тёмной теме */
+:root[data-theme="dark"] .task-card-new {
+  background: #352624;
+  border-color: #67413c;
+}
+
+:root[data-theme="dark"] .task-card-in_progress {
+  background: #353020;
+  border-color: #66572e;
+}
+
+:root[data-theme="dark"] .task-card-completed {
+  background: #243328;
+  border-color: #3d6045;
+}
+
+:root[data-theme="dark"] .status-pill.status-new {
+  background: #56312d;
+  color: #ffaaa0;
+}
+
+:root[data-theme="dark"] .status-pill.status-in_progress {
+  background: #514322;
+  color: #f2d47c;
+}
+
+:root[data-theme="dark"] .status-pill.status-completed {
+  background: #2d4933;
+  color: #a8d7ad;
+}
+
+:root[data-theme="dark"] .task-number,
+:root[data-theme="dark"] .task-description,
+:root[data-theme="dark"] .welcome p,
+:root[data-theme="dark"] .dashboard-heading p,
+:root[data-theme="dark"] .section-title-row p,
+:root[data-theme="dark"] .muted-text,
+:root[data-theme="dark"] .detail-description,
+:root[data-theme="dark"] .detail-facts,
+:root[data-theme="dark"] .detail-facts strong,
+:root[data-theme="dark"] .comment p,
+:root[data-theme="dark"] .history-item p,
+:root[data-theme="dark"] .filter-group-label,
+:root[data-theme="dark"] .photo-group h3 {
+  color: #aab7ac;
+}
+
+:root[data-theme="dark"] h1 {
+  color: #e7eee8;
+}
+
+:root[data-theme="dark"] h1 em {
+  color: #9db9a0;
+}
+
+:root[data-theme="dark"] .task-count strong {
+  color: #c3d8c5;
+}
+
+:root[data-theme="dark"] .task-count span,
+:root[data-theme="dark"] .user-greeting,
+:root[data-theme="dark"] .topbar-user,
+:root[data-theme="dark"] .private-label {
+  color: #aab9ac;
+}
+
+:root[data-theme="dark"] .tasks-section {
+  border-top-color: #303a33;
+}
+
+:root[data-theme="dark"] .filter-chip {
+  border-color: #39453c;
+  color: #b5c0b6;
+}
+
+:root[data-theme="dark"] .filter-chip.active,
+:root[data-theme="dark"] .status-choice.chosen {
+  background: #304333;
+  border-color: #526e56;
+  color: #c1d9c3;
+}
+
+:root[data-theme="dark"] .task-meta,
+:root[data-theme="dark"] .task-status-actions {
+  border-top-color: #ffffff18;
+  color: #aab7ac;
+}
+
+:root[data-theme="dark"] .detail-facts strong {
+  color: #e0e8e1;
+}
+
+:root[data-theme="dark"] .comment {
+  background: #29332c;
+}
+
+:root[data-theme="dark"] .comment-author {
+  color: #b8cdbb;
+}
+
+:root[data-theme="dark"] .history-dot {
+  background: #829e85;
+}
+
+:root[data-theme="dark"] form label {
+  color: #c4d0c5;
+}
+
+:root[data-theme="dark"] form input,
+:root[data-theme="dark"] form select,
+:root[data-theme="dark"] form textarea {
+  background: #19211c;
+  border-color: #3b493e;
+  color: #e3ebe4;
+}
+
+:root[data-theme="dark"] form input::placeholder,
+:root[data-theme="dark"] form textarea::placeholder {
+  color: #77877a;
+}
+
+:root[data-theme="dark"] .empty-state {
+  background: #202923;
+  border-color: #3b493e;
+}
+
+:root[data-theme="dark"] .empty-state h3 {
+  color: #d6e1d7;
+}
+
+:root[data-theme="dark"] .modal-backdrop {
+  background: #00000099;
+}
+
+:root[data-theme="dark"] .modal-actions {
+  border-top-color: #39453c;
+}
+
+:root[data-theme="dark"] footer {
+  color: #7f8d81;
+}
+
+:root[data-theme="dark"] .photo-thumbnail {
+  background: #202923;
+  border-color: #3b493e;
+}
+
+:root[data-theme="dark"] .task-status-new.active {
+  background: #56312d;
+  border-color: #a85e55;
+}
+
+:root[data-theme="dark"] .task-status-progress.active {
+  background: #514322;
+  border-color: #a88b3c;
+}
+
+:root[data-theme="dark"] .task-status-completed.active {
+  background: #2d4933;
+  border-color: #638c69;
+}
+
+@media (max-width: 640px) {
+  .topbar-controls {
+    gap: 8px;
+  }
+}
+
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e9e1;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #647766;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .theme-toggle {
+  border-color: #39453c;
+  background: #222b25;
+  color: #d5dfd6;
+}
