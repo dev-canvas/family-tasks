@@ -1,5 +1,5 @@
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
@@ -144,6 +144,80 @@ export default function App() {
   // Адреса временно загруженных изображений.
   const [photoUrls, setPhotoUrls] = useState<Record<number, string>>({})
   const [lightboxPhoto, setLightboxPhoto] = useState<Photo | null>(null)
+  const [showExitHint, setShowExitHint] = useState(false)
+  const backPressTime = useRef(0)
+  const backUiRef = useRef({
+    editorOpen: false,
+    selectedTask: false,
+    lightboxOpen: false,
+  })
+
+
+  // Системная кнопка «Назад» на Android:
+  // сначала закрываем верхний экран/окно, а на главном экране
+  // просим подтвердить выход повторным нажатием.
+  useEffect(() => {
+    backUiRef.current = {
+      editorOpen,
+      selectedTask: Boolean(selectedTask),
+      lightboxOpen: Boolean(lightboxPhoto),
+    }
+  }, [editorOpen, selectedTask, lightboxPhoto])
+
+  useEffect(() => {
+    window.history.pushState({ appBackTrap: true }, '', window.location.href)
+
+    const handlePopState = () => {
+      const current = backUiRef.current
+
+      if (current.lightboxOpen) {
+        setLightboxPhoto(null)
+        window.history.pushState({ appBackTrap: true }, '', window.location.href)
+        return
+      }
+
+      if (current.editorOpen) {
+        setEditorOpen(false)
+        window.history.pushState({ appBackTrap: true }, '', window.location.href)
+        return
+      }
+
+      if (current.selectedTask) {
+        setSelectedTask(null)
+        setDetailError('')
+        setLightboxPhoto(null)
+        window.history.pushState({ appBackTrap: true }, '', window.location.href)
+        return
+      }
+
+      const now = Date.now()
+
+      if (now - backPressTime.current < 2000) {
+        setShowExitHint(false)
+        backPressTime.current = 0
+        // На главном экране разрешаем Android вернуться/закрыть PWA.
+        window.history.back()
+        return
+      }
+
+      backPressTime.current = now
+      setShowExitHint(true)
+      window.history.pushState({ appBackTrap: true }, '', window.location.href)
+
+      window.setTimeout(() => {
+        if (Date.now() - backPressTime.current >= 2000) {
+          backPressTime.current = 0
+          setShowExitHint(false)
+        }
+      }, 2100)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [])
 
   const getToken = () => localStorage.getItem(TOKEN_KEY)
 
@@ -1329,6 +1403,31 @@ export default function App() {
               </div>
             </form>
           </section>
+        </div>
+      )}
+
+      {showExitHint && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: 'calc(24px + env(safe-area-inset-bottom))',
+            transform: 'translateX(-50%)',
+            zIndex: 10000,
+            padding: '12px 18px',
+            borderRadius: '999px',
+            background: '#29352e',
+            color: '#ffffff',
+            fontSize: '14px',
+            lineHeight: 1.4,
+            textAlign: 'center',
+            boxShadow: '0 4px 18px rgba(0, 0, 0, 0.18)',
+            whiteSpace: 'nowrap',
+            maxWidth: 'calc(100vw - 32px)',
+          }}
+        >
+          Нажмите ещё раз, чтобы выйти
         </div>
       )}
 
