@@ -125,6 +125,7 @@ export default function App() {
   const [tasksError, setTasksError] = useState('')
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [updatingTaskIds, setUpdatingTaskIds] = useState<number[]>([])
 
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -576,6 +577,41 @@ export default function App() {
       )
     } finally {
       setDetailLoading(false)
+    }
+  }
+
+  async function changeListTaskStatus(taskId: number, status: string) {
+    if (updatingTaskIds.includes(taskId)) return
+
+    setUpdatingTaskIds((current) => [...current, taskId])
+    setTasksError('')
+
+    try {
+      await request(`/api/tasks/${taskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
+
+      setTasks((current) =>
+        current.map((task) =>
+          task.id === taskId ? { ...task, status: status as Task['status'] } : task
+        )
+      )
+
+      setSelectedTask((current) =>
+        current?.id === taskId
+          ? { ...current, status: status as Task['status'] }
+          : current
+      )
+    } catch (err) {
+      setTasksError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось изменить статус задания.'
+      )
+      await loadTasks()
+    } finally {
+      setUpdatingTaskIds((current) => current.filter((id) => id !== taskId))
     }
   }
 
@@ -1167,16 +1203,38 @@ export default function App() {
             ) : (
               <div className="task-list">
                 {visibleTasks.map((task) => (
-                  <button
+                  <article
                     className="task-card"
                     key={task.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => void openDetails(task.id)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        void openDetails(task.id)
+                      }
+                    }}
                   >
                     <div className="task-card-top">
-                      <span className={`status-pill status-${task.status}`}>
-                        {statusLabels[task.status] || task.status}
-                      </span>
+                      <select
+                        className={`status-pill status-${task.status} task-status-select`}
+                        value={task.status}
+                        disabled={updatingTaskIds.includes(task.id)}
+                        aria-label={`Изменить статус задания «${task.title}»`}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        onChange={(event) => {
+                          event.stopPropagation()
+                          void changeListTaskStatus(task.id, event.target.value)
+                        }}
+                        style={{ cursor: 'pointer', font: 'inherit' }}
+                      >
+                        <option value="new">Новое</option>
+                        <option value="in_progress">В процессе</option>
+                        <option value="completed">Выполнено</option>
+                      </select>
                       <span className="task-number">№ {task.id}</span>
                     </div>
 
@@ -1216,7 +1274,7 @@ export default function App() {
                           : 'фотографии'}
                       </div>
                     )}
-                  </button>
+                  </article>
                 ))}
               </div>
             )}
