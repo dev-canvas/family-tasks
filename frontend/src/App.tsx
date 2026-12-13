@@ -4,6 +4,7 @@ import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
   Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Trash2, Image as ImageIcon,
+  Sun, Moon,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
@@ -114,6 +115,9 @@ function getErrorMessage(data: any, fallback: string) {
 export default function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    return localStorage.getItem('family_tasks_theme') === 'dark' ? 'dark' : 'light'
+  })
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -155,6 +159,16 @@ export default function App() {
     lightboxOpen: false,
   })
 
+
+  // Сохраняем выбранную тему на этом устройстве.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('family_tasks_theme', theme)
+  }, [theme])
+
+  function toggleTheme() {
+    setTheme((current) => current === 'light' ? 'dark' : 'light')
+  }
 
   // Системная кнопка «Назад» на Android:
   // сначала закрываем верхний экран/окно, а на главном экране
@@ -803,7 +817,17 @@ export default function App() {
           <span>наши дела</span>
         </a>
 
-        {user ? (
+        <div className="topbar-right">
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            type="button"
+            aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
+            title={theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
+          >
+            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
+          {user ? (
           <div className="topbar-user">
             <span className="user-greeting">{user.display_name}</span>
             <button
@@ -820,7 +844,8 @@ export default function App() {
           <span className="private-label">
             <LockKeyhole size={13} /> только для двоих
           </span>
-        )}
+          )}
+        </div>
       </header>
 
       {!user ? (
