@@ -1217,7 +1217,7 @@ export default function App() {
       ) : (
         <>
           <section className="family-banner">
-            <div className="family-banner-photo" aria-hidden="true">
+            <div className="family-banner-photo" aria-hidden="true">   <img     src={`${import.meta.env.BASE_URL}family_photo.png`}     alt=""     onLoad={() => setFamilyPhotoLoaded(true)}     onError={() => setFamilyPhotoLoaded(false)}   />    {!familyPhotoLoaded && (     <div className="family-photo-placeholder">       <Home size={30} />       <span>Наше семейное фото</span>     </div>   )} </div>
               <img
                 src={`${import.meta.env.BASE_URL}family_photo.png`}
                 alt=""
