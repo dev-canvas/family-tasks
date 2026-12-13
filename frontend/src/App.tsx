@@ -1218,7 +1218,7 @@ export default function App() {
           <section className="family-banner">
             <div className="family-banner-photo" aria-hidden="true">
               <img
-                src={`${import.meta.env.BASE_URL}family-photo.jpg`}
+                src={`${import.meta.env.BASE_URL}family_photo.png`}
                 alt=""
                 onError={(event) => { event.currentTarget.style.display = 'none' }}
               />
