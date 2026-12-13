@@ -3,8 +3,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import {
   Heart, LockKeyhole, LogOut, LoaderCircle, RefreshCw, MessageCircle,
   CalendarDays, ClipboardList, Plus, X, Pencil, ArrowLeft, ExternalLink,
-  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Trash2, Image as ImageIcon,
-  Sun, Moon,
+  Camera, Clock3, CheckCircle2, Circle, Send, UserRound, Trash2, Image as ImageIcon, Sun, Moon, Home,
 } from 'lucide-react'
 
 const API_URL = 'https://family.bothost.tech'
@@ -115,9 +114,6 @@ function getErrorMessage(data: any, fallback: string) {
 export default function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return localStorage.getItem('family_tasks_theme') === 'dark' ? 'dark' : 'light'
-  })
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -127,8 +123,12 @@ export default function App() {
   const [users, setUsers] = useState<User[]>([])
   const [tasksLoading, setTasksLoading] = useState(false)
   const [tasksError, setTasksError] = useState('')
-  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all')
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('mine')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('family_tasks_theme')
+    return saved === 'dark' ? 'dark' : 'light'
+  })
   const [updatingTaskIds, setUpdatingTaskIds] = useState<number[]>([])
 
   const [editorOpen, setEditorOpen] = useState(false)
@@ -159,16 +159,6 @@ export default function App() {
     lightboxOpen: false,
   })
 
-
-  // Сохраняем выбранную тему на этом устройстве.
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('family_tasks_theme', theme)
-  }, [theme])
-
-  function toggleTheme() {
-    setTheme((current) => current === 'light' ? 'dark' : 'light')
-  }
 
   // Системная кнопка «Назад» на Android:
   // сначала закрываем верхний экран/окно, а на главном экране
@@ -235,6 +225,13 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState)
     }
   }, [])
+
+  useEffect(() => {
+    localStorage.setItem('family_tasks_theme', theme)
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : 'light')
 
   const getToken = () => localStorage.getItem(TOKEN_KEY)
 
@@ -810,40 +807,40 @@ export default function App() {
   }
 
   return (
-    <main className="page-shell">
+    <main className="page-shell" data-theme={theme}>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Наши дела">
-          <span className="brand-mark"><Heart size={17} /></span>
+          <span className="brand-mark"><Home size={18} /></span>
           <span>наши дела</span>
         </a>
 
         <div className="topbar-right">
           <button
             className="theme-toggle"
-            onClick={toggleTheme}
             type="button"
+            onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
             title={theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
           >
             {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
           </button>
           {user ? (
-          <div className="topbar-user">
-            <span className="user-greeting">{user.display_name}</span>
-            <button
-              className="icon-button"
-              onClick={handleLogout}
-              type="button"
-              aria-label="Выйти"
-              title="Выйти"
-            >
-              <LogOut size={17} />
-            </button>
-          </div>
-        ) : (
-          <span className="private-label">
-            <LockKeyhole size={13} /> только для двоих
-          </span>
+            <div className="topbar-user">
+              <span className="user-greeting">{user.display_name}</span>
+              <button
+                className="icon-button"
+                onClick={handleLogout}
+                type="button"
+                aria-label="Выйти"
+                title="Выйти"
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
+          ) : (
+            <span className="private-label">
+              <LockKeyhole size={13} /> только для двоих
+            </span>
           )}
         </div>
       </header>
@@ -1218,13 +1215,23 @@ export default function App() {
         </section>
       ) : (
         <>
-          <section className="dashboard-heading">
-            <div>
-              <div className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</div>
-              <h1>Маленькие дела.<br /><em>Общая жизнь.</em></h1>
+          <section className="family-banner">
+            <div className="family-banner-photo" aria-hidden="true">
+              <img
+                src={`${import.meta.env.BASE_URL}family-photo.jpg`}
+                alt=""
+                onError={(event) => { event.currentTarget.style.display = 'none' }}
+              />
+              <div className="family-photo-placeholder">
+                <Home size={30} />
+                <span>Наше семейное фото</span>
+              </div>
+            </div>
+            <div className="family-banner-copy">
+              <span className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</span>
+              <h1>Маленькие дела.<br />Общая жизнь.</h1>
               <p>Всё важное для дома — в одном месте.</p>
             </div>
-
             <div className="task-count">
               <ClipboardList size={19} />
               <strong>{tasks.length}</strong>
@@ -1237,7 +1244,6 @@ export default function App() {
               </span>
             </div>
           </section>
-
           <section className="tasks-section">
             <div className="section-title-row">
               <div>
