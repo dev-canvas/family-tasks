@@ -193,7 +193,24 @@ def patch_task(tid:int,data:TaskPatch,u=Depends(auth)):
         return get_task(c,tid)
 @app.delete("/api/tasks/{tid}")
 def delete_task(tid:int,u=Depends(auth)):
-    with connect() as c: get_task(c,tid); c.execute("DELETE FROM tasks WHERE id=?",(tid,))
+    with connect() as c:
+        get_task(c,tid)
+        photo_paths = [
+            UPLOADS / row["file_name"]
+            for row in c.execute(
+                "SELECT file_name FROM photos WHERE task_id=?",
+                (tid,)
+            ).fetchall()
+        ]
+        c.execute("DELETE FROM tasks WHERE id=?",(tid,))
+
+    # Удаляем сами файлы фотографий после удаления задания из базы.
+    for path in photo_paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
     return {"status":"deleted"}
 
 @app.get("/api/tasks/{tid}/comments")
