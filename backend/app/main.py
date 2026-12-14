@@ -2,7 +2,7 @@ import os, json, hmac, hashlib, secrets, sqlite3, time, uuid, base64
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import FileResponse
@@ -86,6 +86,7 @@ def initialize():
         CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL,user_id INTEGER NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,FOREIGN KEY(user_id) REFERENCES users(id));
         CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL,user_id INTEGER NOT NULL,action TEXT NOT NULL,details TEXT DEFAULT '',created_at TEXT NOT NULL,FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,FOREIGN KEY(user_id) REFERENCES users(id));
         CREATE TABLE IF NOT EXISTS photos(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL,file_name TEXT NOT NULL,original_name TEXT NOT NULL,kind TEXT NOT NULL,uploaded_by INTEGER NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,FOREIGN KEY(uploaded_by) REFERENCES users(id));
+        CREATE TABLE IF NOT EXISTS push_subscriptions(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
         """)
         seed(c,1); seed(c,2)
 
@@ -94,6 +95,51 @@ app=FastAPI(title="Наши дела API",description="Закрытый семе
 origins=[x.strip() for x in os.getenv("CORS_ORIGINS","https://dev-canvas.github.io").split(",") if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=True,allow_methods=["GET","POST","PATCH","DELETE","OPTIONS"],allow_headers=["Authorization","Content-Type"])
 bearer=HTTPBearer(auto_error=False)
+
+
+def push_configured():
+    return bool(os.getenv("VAPID_PRIVATE_KEY") and os.getenv("VAPID_PUBLIC_KEY"))
+
+def send_push_to_user(user_id: int, title: str, message: str, task_id: int):
+    if not push_configured():
+        return
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        return
+
+    with connect() as c:
+        subscriptions = [dict(row) for row in c.execute(
+            "SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?",
+            (user_id,)
+        ).fetchall()]
+
+    payload = json.dumps({
+        "title": title,
+        "body": message,
+        "url": f"/family-tasks/?task={task_id}"
+    }, ensure_ascii=False)
+
+    for sub in subscriptions:
+        try:
+            webpush(
+                subscription_info={
+                    "endpoint": sub["endpoint"],
+                    "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}
+                },
+                data=payload,
+                vapid_private_key=os.getenv("VAPID_PRIVATE_KEY"),
+                vapid_claims={
+                    "sub": os.getenv("VAPID_CLAIMS_EMAIL", "mailto:admin@example.com")
+                }
+            )
+        except WebPushException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in (404, 410):
+                with connect() as c:
+                    c.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
+        except Exception:
+            continue
 
 def auth(creds: HTTPAuthorizationCredentials=Depends(bearer)):
     if not creds: raise HTTPException(401,"Требуется вход")
@@ -148,6 +194,48 @@ def login(data:Login):
 def me(u=Depends(auth)): return u
 @app.post("/api/auth/logout")
 def logout(u=Depends(auth)): return {"status":"ok","message":"Удалите токен на устройстве"}
+
+
+@app.get("/api/push/public-key")
+def push_public_key():
+    key = os.getenv("VAPID_PUBLIC_KEY")
+    if not key:
+        raise HTTPException(503, "Push-уведомления пока не настроены на сервере")
+    return {"public_key": key}
+
+@app.post("/api/push/subscribe")
+def push_subscribe(data: dict = Body(...), u=Depends(auth)):
+    endpoint = data.get("endpoint")
+    keys = data.get("keys") or {}
+    p256dh = keys.get("p256dh")
+    auth_key = keys.get("auth")
+    if not all(isinstance(x, str) and x for x in (endpoint, p256dh, auth_key)):
+        raise HTTPException(400, "Некорректная push-подписка")
+    if len(endpoint) > 4000 or len(p256dh) > 500 or len(auth_key) > 500:
+        raise HTTPException(400, "Некорректная push-подписка")
+    with connect() as c:
+        c.execute(
+            """INSERT INTO push_subscriptions(user_id,endpoint,p256dh,auth,created_at)
+               VALUES(?,?,?,?,?)
+               ON CONFLICT(endpoint) DO UPDATE SET
+               user_id=excluded.user_id,p256dh=excluded.p256dh,
+               auth=excluded.auth,created_at=excluded.created_at""",
+            (u["id"], endpoint, p256dh, auth_key, now())
+        )
+    return {"status": "subscribed"}
+
+@app.post("/api/push/unsubscribe")
+def push_unsubscribe(data: dict = Body(...), u=Depends(auth)):
+    endpoint = data.get("endpoint")
+    if not isinstance(endpoint, str) or not endpoint:
+        raise HTTPException(400, "Не указан endpoint подписки")
+    with connect() as c:
+        c.execute(
+            "DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?",
+            (endpoint, u["id"])
+        )
+    return {"status": "unsubscribed"}
+
 @app.get("/api/users")
 def users(u=Depends(auth)):
     with connect() as c: return [dict(x) for x in c.execute("SELECT id,username,display_name FROM users ORDER BY id")]
@@ -170,7 +258,15 @@ def create_task(data:TaskIn,u=Depends(auth)):
         cur=c.execute("INSERT INTO tasks(title,description,url,due_date,status,assignee_id,created_by,created_at,updated_at,completed_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(data.title.strip(),data.description,data.url,data.due_date,data.status,data.assignee_id,u["id"],n,n,n if data.status=="completed" else None))
         tid=cur.lastrowid
         c.execute("INSERT INTO history(task_id,user_id,action,details,created_at) VALUES(?,?,?,?,?)",(tid,u["id"],"created","Задание создано",n))
-        return get_task(c,tid)
+        created = get_task(c,tid)
+    if data.assignee_id:
+        send_push_to_user(
+            data.assignee_id,
+            "Новое задание",
+            f"{u['display_name']} назначил(а) вам: {data.title.strip()}",
+            tid
+        )
+    return created
 @app.get("/api/tasks/{tid}")
 def task(tid:int,u=Depends(auth)):
     with connect() as c: return get_task(c,tid)
