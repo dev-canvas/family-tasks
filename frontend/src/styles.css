@@ -517,3 +517,25 @@ html[data-theme="dark"], html[data-theme="dark"] body { background:#1d252d; }
     display: none;
   }
 }
+
+
+/* Compact NEW badge, sized to match the status icons */
+.task-status-new {
+  min-width: 39px;
+}
+
+.status-new-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #d94b4b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .35px;
+}
