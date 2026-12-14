@@ -539,3 +539,20 @@ html[data-theme="dark"], html[data-theme="dark"] body { background:#1d252d; }
   line-height: 1;
   letter-spacing: .35px;
 }
+
+
+/* Green completed badge, matching the red NEW badge */
+.status-completed-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #31965b;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
