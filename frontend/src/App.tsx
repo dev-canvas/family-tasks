@@ -809,6 +809,23 @@ export default function App() {
 
   return (
     <main className="page-shell" data-theme={theme}>
+      <div className="snowfall" aria-hidden="true">
+        {Array.from({ length: 34 }, (_, index) => (
+          <span
+            className="snowflake"
+            key={index}
+            style={{
+              left: `${(index * 37) % 100}%`,
+              animationDelay: `-${(index * 0.73) % 12}s`,
+              animationDuration: `${9 + (index % 7) * 1.4}s`,
+              opacity: 0.35 + (index % 5) * 0.12,
+              fontSize: `${7 + (index % 4) * 3}px`,
+            }}
+          >
+            ❄
+          </span>
+        ))}
+      </div>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Наши дела">
           <span className="brand-mark"><Home size={18} /></span>
