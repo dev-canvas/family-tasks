@@ -1449,7 +1449,7 @@ export default function App() {
                         }}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        🔴
+                        <span className="status-new-label">NEW</span>
                       </button>
                       <button
                         type="button"
