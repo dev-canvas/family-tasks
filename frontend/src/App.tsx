@@ -1464,7 +1464,7 @@ export default function App() {
                         }}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        🟡
+                        ⏳
                       </button>
                       <button
                         type="button"
