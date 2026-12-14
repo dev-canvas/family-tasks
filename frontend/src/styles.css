@@ -474,3 +474,46 @@ body { background: #ffffff; }
 
 html[data-theme="dark"], html[data-theme="dark"] body { background:#1d252d; }
 .page-shell[data-theme="dark"] { min-height:100vh; }
+
+
+/* Gentle winter snowfall */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -28px;
+  display: block;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 1px 5px rgba(90, 110, 130, 0.35);
+  will-change: transform;
+  animation-name: snowfall-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snowfall-drift {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(18px, 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(-10px, 108vh, 0) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    animation: none;
+    display: none;
+  }
+}
