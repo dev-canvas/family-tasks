@@ -1217,16 +1217,19 @@ export default function App() {
       ) : (
         <>
           <section className="family-banner">
-            <div className="family-banner-photo" aria-hidden="true">   <img     src={`${import.meta.env.BASE_URL}family_photo.png`}     alt=""     onLoad={() => setFamilyPhotoLoaded(true)}     onError={() => setFamilyPhotoLoaded(false)}   />    {!familyPhotoLoaded && (     <div className="family-photo-placeholder">       <Home size={30} />       <span>Наше семейное фото</span>     </div>   )} </div>
+            <div className="family-banner-photo" aria-hidden="true">
               <img
                 src={`${import.meta.env.BASE_URL}family_photo.png`}
                 alt=""
-                onError={(event) => { event.currentTarget.style.display = 'none' }}
+                onLoad={() => setFamilyPhotoLoaded(true)}
+                onError={() => setFamilyPhotoLoaded(false)}
               />
-              <div className="family-photo-placeholder">
-                <Home size={30} />
-                <span>Наше семейное фото</span>
-              </div>
+              {!familyPhotoLoaded && (
+                <div className="family-photo-placeholder">
+                  <Home size={30} />
+                  <span>Наше семейное фото</span>
+                </div>
+              )}
             </div>
             <div className="family-banner-copy">
               <span className="eyebrow">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</span>
