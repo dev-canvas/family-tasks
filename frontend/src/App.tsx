@@ -1479,7 +1479,7 @@ export default function App() {
                         }}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        🟢 ✓
+                        <span className="status-completed-check" aria-hidden="true">✓</span>
                       </button>
                     </div>
                   </article>
