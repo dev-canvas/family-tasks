@@ -97,6 +97,26 @@ app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=True,a
 bearer=HTTPBearer(auto_error=False)
 
 
+def vapid_private_key_pem():
+    """Преобразует приватный VAPID-ключ Base64URL (32 байта) в PEM."""
+    raw = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+    if not raw:
+        return None
+    if "BEGIN PRIVATE KEY" in raw or "BEGIN EC PRIVATE KEY" in raw:
+        return raw
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    padded = raw + "=" * ((4 - len(raw) % 4) % 4)
+    scalar = base64.urlsafe_b64decode(padded.encode("ascii"))
+    if len(scalar) != 32:
+        raise ValueError("VAPID_PRIVATE_KEY должен декодироваться в 32 байта")
+    private_key = ec.derive_private_key(int.from_bytes(scalar, "big"), ec.SECP256R1())
+    return private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption()
+    ).decode("ascii")
+
 def push_configured():
     return bool(os.getenv("VAPID_PRIVATE_KEY") and os.getenv("VAPID_PUBLIC_KEY"))
 
@@ -128,7 +148,7 @@ def send_push_to_user(user_id: int, title: str, message: str, task_id: int):
                     "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}
                 },
                 data=payload,
-                vapid_private_key=os.getenv("VAPID_PRIVATE_KEY"),
+                vapid_private_key=vapid_private_key_pem(),
                 vapid_claims={
                     "sub": os.getenv("VAPID_CLAIMS_EMAIL", "mailto:admin@example.com")
                 }
