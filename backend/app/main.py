@@ -98,24 +98,8 @@ bearer=HTTPBearer(auto_error=False)
 
 
 def vapid_private_key_pem():
-    """Преобразует приватный VAPID-ключ Base64URL (32 байта) в PEM."""
-    raw = os.getenv("VAPID_PRIVATE_KEY", "").strip()
-    if not raw:
-        return None
-    if "BEGIN PRIVATE KEY" in raw or "BEGIN EC PRIVATE KEY" in raw:
-        return raw
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    padded = raw + "=" * ((4 - len(raw) % 4) % 4)
-    scalar = base64.urlsafe_b64decode(padded.encode("ascii"))
-    if len(scalar) != 32:
-        raise ValueError("VAPID_PRIVATE_KEY должен декодироваться в 32 байта")
-    private_key = ec.derive_private_key(int.from_bytes(scalar, "big"), ec.SECP256R1())
-    return private_key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption()
-    ).decode("ascii")
+    """Возвращает исходный Base64URL VAPID-ключ в формате, ожидаемом pywebpush."""
+    return os.getenv("VAPID_PRIVATE_KEY", "").strip() or None
 
 def push_configured():
     return bool(os.getenv("VAPID_PRIVATE_KEY") and os.getenv("VAPID_PUBLIC_KEY"))
