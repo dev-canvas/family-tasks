@@ -101,6 +101,34 @@ def vapid_private_key_pem():
     """Возвращает исходный Base64URL VAPID-ключ в формате, ожидаемом pywebpush."""
     return os.getenv("VAPID_PRIVATE_KEY", "").strip() or None
 
+def vapid_key_pair_status():
+    """Проверяет формат и соответствие VAPID-ключей, не раскрывая их значения."""
+    try:
+        private_raw = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+        public_raw = os.getenv("VAPID_PUBLIC_KEY", "").strip()
+        private_bytes = base64.urlsafe_b64decode(
+            private_raw + "=" * ((4 - len(private_raw) % 4) % 4)
+        )
+        public_bytes = base64.urlsafe_b64decode(
+            public_raw + "=" * ((4 - len(public_raw) % 4) % 4)
+        )
+        if len(private_bytes) != 32:
+            return f"invalid_private_length:{len(private_bytes)}"
+        if len(public_bytes) != 65:
+            return f"invalid_public_length:{len(public_bytes)}"
+        from cryptography.hazmat.primitives.asymmetric import ec
+        derived_public = ec.derive_private_key(
+            int.from_bytes(private_bytes, "big"), ec.SECP256R1()
+        ).public_key().public_bytes(
+            encoding=__import__("cryptography").hazmat.primitives.serialization.Encoding.X962,
+            format=__import__("cryptography").hazmat.primitives.serialization.PublicFormat.UncompressedPoint
+        )
+        if not hmac.compare_digest(derived_public, public_bytes):
+            return "key_pair_mismatch"
+        return "valid"
+    except Exception as exc:
+        return f"validation_error:{type(exc).__name__}"
+
 def push_configured():
     return bool(os.getenv("VAPID_PRIVATE_KEY") and os.getenv("VAPID_PUBLIC_KEY"))
 
@@ -119,6 +147,7 @@ def send_push_to_user(user_id: int, title: str, message: str, task_id: int):
         ).fetchall()]
 
     print(f"[PUSH] user_id={user_id}, subscriptions={len(subscriptions)}", flush=True)
+    print(f"[PUSH] VAPID key pair check: {vapid_key_pair_status()}", flush=True)
     if not subscriptions:
         return
 
