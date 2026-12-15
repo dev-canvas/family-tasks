@@ -119,6 +119,8 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [familyPhotoLoaded, setFamilyPhotoLoaded] = useState(false)
+  const [pushStatus, setPushStatus] = useState<'unsupported' | 'off' | 'on' | 'busy' | 'error'>('off')
+  const [pushMessage, setPushMessage] = useState('')
 
   const [tasks, setTasks] = useState<Task[]>([])
   const [users, setUsers] = useState<User[]>([])
@@ -447,6 +449,92 @@ export default function App() {
       setSubmitting(false)
     }
   }
+
+
+  function urlBase64ToUint8Array(value: string) {
+    const padding = '='.repeat((4 - value.length % 4) % 4)
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const raw = window.atob(base64)
+    return Uint8Array.from([...raw].map((char) => char.charCodeAt(0)))
+  }
+
+  async function enablePushNotifications() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setPushStatus('unsupported')
+      setPushMessage('Этот браузер не поддерживает push-уведомления.')
+      return
+    }
+
+    setPushStatus('busy')
+    setPushMessage('')
+    try {
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') {
+        setPushStatus('off')
+        setPushMessage('Разрешение на уведомления не выдано.')
+        return
+      }
+
+      const keyResponse = await fetch(`${API_URL}/api/push/public-key`)
+      if (!keyResponse.ok) throw new Error('Сервер пока не готов к push-уведомлениям.')
+      const { public_key } = await keyResponse.json()
+
+      const registration = await navigator.serviceWorker.ready
+      let subscription = await registration.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(public_key),
+        })
+      }
+
+      await request('/api/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify(subscription.toJSON()),
+      })
+
+      setPushStatus('on')
+      setPushMessage('Уведомления включены на этом устройстве.')
+    } catch (err) {
+      setPushStatus('error')
+      setPushMessage(err instanceof Error ? err.message : 'Не удалось включить уведомления.')
+    }
+  }
+
+  async function disablePushNotifications() {
+    setPushStatus('busy')
+    setPushMessage('')
+    try {
+      const registration = await navigator.serviceWorker.ready
+      const subscription = await registration.pushManager.getSubscription()
+      if (subscription) {
+        await request('/api/push/unsubscribe', {
+          method: 'POST',
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        })
+        await subscription.unsubscribe()
+      }
+      setPushStatus('off')
+      setPushMessage('Уведомления выключены на этом устройстве.')
+    } catch (err) {
+      setPushStatus('error')
+      setPushMessage(err instanceof Error ? err.message : 'Не удалось выключить уведомления.')
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      setPushStatus('unsupported')
+      return
+    }
+    navigator.serviceWorker.ready
+      .then(async (registration) => {
+        const subscription = await registration.pushManager.getSubscription()
+        setPushStatus(subscription ? 'on' : 'off')
+      })
+      .catch(() => setPushStatus('off'))
+  }, [user])
 
   function handleLogout() {
     localStorage.removeItem(TOKEN_KEY)
@@ -843,6 +931,18 @@ export default function App() {
             {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
           </button>
           {user ? (
+            <button
+              className="theme-toggle"
+              type="button"
+              onClick={pushStatus === 'on' ? disablePushNotifications : enablePushNotifications}
+              disabled={pushStatus === 'busy' || pushStatus === 'unsupported'}
+              title={pushStatus === 'on' ? 'Выключить уведомления' : 'Включить уведомления'}
+              aria-label={pushStatus === 'on' ? 'Выключить уведомления' : 'Включить уведомления'}
+            >
+              {pushStatus === 'on' ? '🔔' : '🔕'}
+            </button>
+          ) : null}
+          {user ? (
             <div className="topbar-user">
               <span className="user-greeting">{user.display_name}</span>
               <button
@@ -862,6 +962,8 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {user && pushMessage ? <p className="push-message" role="status">{pushMessage}</p> : null}
 
       {!user ? (
         <>
