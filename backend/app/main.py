@@ -134,6 +134,10 @@ def send_push_to_user(user_id: int, title: str, message: str, task_id: int):
             (user_id,)
         ).fetchall()]
 
+    print(f"[PUSH] user_id={user_id}, subscriptions={len(subscriptions)}", flush=True)
+    if not subscriptions:
+        return
+
     payload = json.dumps({
         "title": title,
         "body": message,
@@ -155,10 +159,12 @@ def send_push_to_user(user_id: int, title: str, message: str, task_id: int):
             )
         except WebPushException as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
+            print(f"[PUSH] WebPush error: status={status}, error={exc}", flush=True)
             if status in (404, 410):
                 with connect() as c:
                     c.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
-        except Exception:
+        except Exception as exc:
+            print(f"[PUSH] Unexpected error: {type(exc).__name__}: {exc}", flush=True)
             continue
 
 def auth(creds: HTTPAuthorizationCredentials=Depends(bearer)):
