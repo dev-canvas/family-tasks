@@ -8,6 +8,9 @@ export default defineConfig({
     react(),
 
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: 'auto',
 
@@ -51,12 +54,8 @@ export default defineConfig({
         ],
       },
 
-      workbox: {
-        navigateFallback: 'index.html',
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globPatterns: [
-          '**/*.{js,css,html,ico,png,svg,webp,woff2}',
-        ],
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
       },
     }),
   ],
